@@ -173,7 +173,7 @@ def process_heritage_item(payload: dict, user) -> tuple:
         resource.save(user=user)
 
         current_draft_version = register_new_draft(
-            resource, heritage_id_number, 0, 0, payload
+            resource, heritage_id_number, 0, 0, metadata=payload
         )
 
         created = True
