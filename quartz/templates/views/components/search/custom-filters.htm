@@ -12,7 +12,10 @@
             <span>{% trans "Custom Filters" %}</span>
             <i class="dropdown-caret fa fa-caret-down" aria-hidden="true"></i>
         </button>
-        <ul id="custom-filters-contents" class="dropdown-menu dropdown-menu-left">
+        <ul id="custom-filters-contents" class="dropdown-menu dropdown-menu-left custom-filters-menu">
+            <li><a href="#" data-bind="onEnterkeyClick, click: clearRules">
+                <span data-bind="text: $root.translations.allResources"></span>
+            </a></li>
             <!-- ko foreach: rules -->
             <li>
                 <a href="#" data-bind="onEnterkeyClick, click: $parent.activateRule.bind($parent, $data)">

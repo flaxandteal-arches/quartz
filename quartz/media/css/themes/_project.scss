@@ -48,3 +48,12 @@ article.main-search-container .search-footer {
     height: 80px;
     object-fit: cover;
 }
+
+.custom-filters-menu {
+    max-width: 100%;
+
+    a {
+        white-space: normal;
+        word-break: break-word;
+    }
+}

@@ -67,6 +67,16 @@ const viewModel = BaseFilter.extend({
         this.updateQuery();
     },
 
+    clearRules: function() {
+        this.config.rules.forEach(function(rule) {
+            if (this.activeRules().includes(rule.id)) {
+                this.getFilter('term-filter').removeTag(rule.label);
+            }
+        }, this);
+        this.activeRules([]);
+        this.updateQuery();
+    },
+
     restoreState: function() {
         this.activeRules([]);
         var ruleIds = JSON.parse(this.query()[componentName] || '[]');
