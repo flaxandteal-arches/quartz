@@ -173,7 +173,7 @@ def process_heritage_item(payload: dict, user) -> tuple:
         resource.save(user=user)
 
         current_draft_version = register_new_draft(
-            resource, heritage_id_number, 0, 0, payload
+            resource, heritage_id_number, 0, 0, 0, metadata=payload
         )
 
         created = True
@@ -215,12 +215,18 @@ def process_heritage_item(payload: dict, user) -> tuple:
         next_major,
         next_minor,
         current_draft_resource.pk,
+        next_patch,
     )
     current_draft_resource.save()
 
     if is_final:
         finalize_draft(
-            heritage_id_number, user, next_major, next_minor, next_patch, payload
+            heritage_id_number,
+            user,
+            next_major,
+            next_minor,
+            next_patch,
+            metadata=payload,
         )
 
     return current_draft_resource, created, f"{next_major}.{next_minor}.{next_patch}"
@@ -259,13 +265,19 @@ def _build_managed_tiles(
     major_version: str | int,
     minor_version: str | int,
     resource_instance_ref: str,
+    patch_version: str | int = 0,
 ) -> list:
     return (
         _build_system_ref_tiles(payload)
         + _build_designation_tiles(payload, resource_instance_ref)
         + _build_name_tiles(payload)
         + _build_location_tiles(payload, resource_instance_ref)
-        + _build_version_tile(major_version, minor_version, resource_instance_ref)
+        + _build_version_tile(
+            major_version,
+            minor_version,
+            resource_instance_ref,
+            patch_version=patch_version,
+        )
     )
 
 
