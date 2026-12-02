@@ -2,7 +2,7 @@
   "rules": [
     {
       "id": "entered-heritage-items",
-      "label": "Entered Heritage Items",
+      "label": "Entered",
       "graph": "heritage_item",
       "node": "designation_or_protection_type",
       "values": ["Entered"]
