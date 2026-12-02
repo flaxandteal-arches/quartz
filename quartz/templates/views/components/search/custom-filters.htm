@@ -1,0 +1,26 @@
+{% load i18n %}
+
+<div class="resource-selector-button">
+    <div class="btn-group btn-group-xs">
+        <button
+            class="btn btn-primary btn-active-primary dropdown-toggle search-btn"
+            data-toggle="dropdown"
+            type="button"
+            aria-expanded="false"
+            aria-controls="custom-filters-contents"
+        >
+            <span>{% trans "Custom Filters" %}</span>
+            <i class="dropdown-caret fa fa-caret-down" aria-hidden="true"></i>
+        </button>
+        <ul id="custom-filters-contents" class="dropdown-menu dropdown-menu-left">
+            <!-- ko foreach: rules -->
+            <li>
+                <a href="#" data-bind="onEnterkeyClick, click: $parent.activateRule.bind($parent, $data)">
+                    <span data-bind="text: $data.label"></span>
+                    <i class="fa fa-check" aria-hidden="true" data-bind="visible: $parent.activeRules().includes($data.id)"></i>
+                </a>
+            </li>
+            <!-- /ko -->
+        </ul>
+    </div>
+</div>
