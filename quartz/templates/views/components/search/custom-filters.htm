@@ -12,7 +12,7 @@
             <span>{% trans "Custom Filters" %}</span>
             <i class="dropdown-caret fa fa-caret-down" aria-hidden="true"></i>
         </button>
-        <ul id="custom-filters-contents" class="dropdown-menu dropdown-menu-left custom-filters-menu">
+        <ul id="custom-filters-contents" class="dropdown-menu dropdown-menu-left">
             <li><a href="#" data-bind="onEnterkeyClick, click: clearRules">
                 <span data-bind="text: $root.translations.allResources"></span>
             </a></li>
@@ -20,7 +20,6 @@
             <li>
                 <a href="#" data-bind="onEnterkeyClick, click: $parent.activateRule.bind($parent, $data)">
                     <span data-bind="text: $data.label"></span>
-                    <i class="fa fa-check" aria-hidden="true" data-bind="visible: $parent.activeRules().includes($data.id)"></i>
                 </a>
             </li>
             <!-- /ko -->

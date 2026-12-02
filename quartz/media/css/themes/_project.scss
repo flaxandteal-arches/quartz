@@ -49,11 +49,5 @@ article.main-search-container .search-footer {
     object-fit: cover;
 }
 
-.custom-filters-menu {
-    max-width: 100%;
-
-    a {
-        white-space: normal;
-        word-break: break-word;
-    }
-}
+.search-inline-filters-btns { flex-wrap: wrap; }
+.search-inline-filters-btns.open { max-height: 100px; }
