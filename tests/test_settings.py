@@ -25,6 +25,13 @@ PACKAGE_NAME = "quartz"
 PROJECT_TEST_ROOT = os.path.join(os.path.dirname(__file__), "..", "tests")
 MEDIA_ROOT = os.path.join(PROJECT_TEST_ROOT, "fixtures", "data")
 
+# The gate copies the running stack's env, which can point at the shared Azure
+# container; tests must always write to local disk.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 # Arches' base_test loads this into a fresh test DB via ``load_ontology``.
 # Use the arches-her package's CIDOC CRM (6.2.1 "Human-Made" naming) rather
 # than arches' trimmed test fixture, since the quartz graphs reference classes
