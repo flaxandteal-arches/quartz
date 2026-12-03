@@ -51,7 +51,9 @@ class FileRenameTests(ArchesTestCase):
         cls.nodegroup = models.NodeGroup.objects.filter(
             node__graph_id=DO_GRAPH_ID
         ).first()
-        cls.superuser = User.objects.create_superuser("fr_super", email="", password="x")
+        cls.superuser = User.objects.create_superuser(
+            "fr_super", email="", password="x"
+        )
 
     def setUp(self):
         read_metadata.cache_clear()
@@ -115,7 +117,9 @@ class FileRenameTests(ArchesTestCase):
     def test_unshared_file_is_renamed_in_place(self):
         tile, file = self.make_tile()
         storage, old_path = file.path.storage, file.path.name
-        self.assertEqual(read_metadata(str(file.pk))["name"], os.path.basename(old_path))
+        self.assertEqual(
+            read_metadata(str(file.pk))["name"], os.path.basename(old_path)
+        )
         new = self.unique("hall")
         new_path = os.path.join(settings.UPLOADED_FILES_DIR, new)
 
@@ -153,7 +157,9 @@ class FileRenameTests(ArchesTestCase):
     def test_shared_lookup_sees_pending_edits(self):
         tile, file = self.make_tile()
         other, _ = self.make_tile()
-        other.provisionaledits = {"1": {"value": {FILE_NODE: [{"file_id": str(file.pk)}]}}}
+        other.provisionaledits = {
+            "1": {"value": {FILE_NODE: [{"file_id": str(file.pk)}]}}
+        }
         other.save()
         self.assertTrue(is_shared(tile, FILE_NODE, file.pk))
 
@@ -198,7 +204,14 @@ class FileRenameTests(ArchesTestCase):
     def test_bad_names_are_refused(self):
         tile, file = self.make_tile()
         old_path = file.path.name
-        for name in ["hall.png", "a b.jpg", "dir/hall.jpg", ".hall.jpg", "", "ha$ll.jpg"]:
+        for name in [
+            "hall.png",
+            "a b.jpg",
+            "dir/hall.jpg",
+            ".hall.jpg",
+            "",
+            "ha$ll.jpg",
+        ]:
             with self.subTest(name=name):
                 self.assertEqual(
                     self.rename(file, name).status_code, HTTPStatus.BAD_REQUEST
@@ -309,6 +322,10 @@ class FileRenameTests(ArchesTestCase):
         with storage.open(new_path) as f:
             self.assertEqual(f.read(), b"winner")
         stem = new[:-4]
-        leftovers = [n for n in storage.listdir(settings.UPLOADED_FILES_DIR)[1] if n.startswith(stem)]
+        leftovers = [
+            n
+            for n in storage.listdir(settings.UPLOADED_FILES_DIR)[1]
+            if n.startswith(stem)
+        ]
         self.assertEqual(leftovers, [new])
         self.assert_unchanged(tile, file, old_path)

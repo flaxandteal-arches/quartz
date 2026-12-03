@@ -35,8 +35,12 @@ def find_entry(tile, fileid):
 
 def is_shared(tile, node_id, fileid):
     """True if another tile in the nodegroup, or a pending edit on one, references the file."""
-    others = models.TileModel.objects.filter(nodegroup_id=tile.nodegroup_id).exclude(pk=tile.pk)
-    if others.filter(**{f"data__{node_id}__contains": [{"file_id": str(fileid)}]}).exists():
+    others = models.TileModel.objects.filter(nodegroup_id=tile.nodegroup_id).exclude(
+        pk=tile.pk
+    )
+    if others.filter(
+        **{f"data__{node_id}__contains": [{"file_id": str(fileid)}]}
+    ).exists():
         return True
     # Pending edits are a small set, so a text match is cheap enough.
     pending = others.exclude(provisionaledits__isnull=True).annotate(
@@ -110,13 +114,17 @@ class FileRenameView(View):
         new_name = requested
         if not is_valid_name(storage, new_name):
             return error(
-                _("The name must not be empty, contain / or start with a dot, and may only use letters, digits, - _ and ."),
+                _(
+                    "The name must not be empty, contain / or start with a dot, and may only use letters, digits, - _ and ."
+                ),
                 400,
             )
 
         new_path = os.path.join(settings.UPLOADED_FILES_DIR, new_name)
         if new_path == old_path:
-            return JSONResponse({"file_id": str(fileid), "name": new_name, "path": new_path})
+            return JSONResponse(
+                {"file_id": str(fileid), "name": new_name, "path": new_path}
+            )
 
         if storage.exists(new_path) or (
             models.File.objects.filter(path=new_path).exclude(pk=file.pk).exists()
