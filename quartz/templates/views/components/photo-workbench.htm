@@ -292,6 +292,15 @@
                 <button type="button" class="btn btn-default btn-sm" data-bind="click: $parent.moveFirst, disable: !$parent.card.isWritable">{% trans 'Move first' %}</button>
                 <button type="button" class="btn btn-default btn-sm" data-bind="click: $parent.moveLast, disable: !$parent.card.isWritable">{% trans 'Move last' %}</button>
             </div>
+            <!-- ko if: $parent.card.isWritable && $parent.getUrl(tile).fileId -->
+            <div class="photo-rename" data-bind="with: $parent.renameInput(tile)">
+                <div class="photo-rename-row">
+                    <label class="photo-rename-label">{% trans 'File name' %}</label>
+                    <input type="text" class="form-control photo-rename-input" data-bind="textInput: name">
+                </div>
+                <div class="text-danger" data-bind="text: error, visible: error"></div>
+            </div>
+            <!-- /ko -->
             <form class="widgets" style="margin-bottom: 20px;">
                 <div data-bind="foreach: {
                         data: $parent.card.widgets, as: 'widget'
@@ -401,7 +410,7 @@
                     <span data-bind="text: $root.translations.delete"></span>
                 </button>
                 <!-- /ko -->
-                <!-- ko if: tile.dirty() || $parent.orderChanged() -->
+                <!-- ko if: tile.dirty() || $parent.orderChanged() || $parent.nameChanged(tile) -->
                     <!-- ko if: $parent.provisionalTileViewModel && !$parent.provisionalTileViewModel.tileIsFullyProvisional() && $parent.card.isWritable -->
                     <button class="btn btn-shim btn-danger btn-labeled btn-lg fa fa-times" data-bind="click: $parent.resetTileAndOrder">
                         <span data-bind="text: $root.translations.cancel"></span>
