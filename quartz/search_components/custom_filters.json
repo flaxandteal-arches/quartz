@@ -5,7 +5,8 @@
       "label": "Entered",
       "graph": "heritage_item",
       "node": "designation_or_protection_type",
-      "values": ["Entered"]
+      "values": ["Entered"],
+      "include_all_graphs": false
     }
   ],
   "defaults": {

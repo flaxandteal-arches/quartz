@@ -65,14 +65,18 @@ def _resolve(rule):
 
 
 def _rule_clause(rule):
-    """Matches resources of other graphs, or of the rule's graph holding one of its list items."""
+    """Matches the rule's graph holding one of its list items; with include_all_graphs, other graphs pass too."""
     graph_id, node_id, uris = _resolve(rule)
-    other_graph = Bool().must_not(Terms(field="graph_id", terms=[graph_id]))
-    has_item = Nested(
-        path="tiles",
-        query=Terms(field=f"tiles.data.{node_id}.uri", terms=uris),
+    clause = Bool()
+    if rule.get("include_all_graphs", True):
+        clause.should(Bool().must_not(Terms(field="graph_id", terms=[graph_id])))
+    clause.should(
+        Nested(
+            path="tiles",
+            query=Terms(field=f"tiles.data.{node_id}.uri", terms=uris),
+        )
     )
-    return Bool().should(other_graph).should(has_item)
+    return clause
 
 
 class CustomFilters(BaseSearchFilter):

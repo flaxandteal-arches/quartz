@@ -96,6 +96,26 @@ class CustomFiltersTests(ArchesTestCase):
             {"terms": {f"tiles.data.{self.node.pk}.uri": [ENTERED_URI]}},
         )
 
+    def rule_should(self, **extra):
+        rule = {**self.rule("r1"), **extra}
+        self.set_overrides({"rules": [rule]})
+        (clause,) = self.filters({COMPONENT_NAME: json.dumps(["r1"])})
+        return clause["bool"]["should"]
+
+    def test_include_all_graphs_false_matches_only_rule_graph(self):
+        (should,) = self.rule_should(include_all_graphs=False)
+        self.assertEqual(
+            should["nested"]["query"],
+            {"terms": {f"tiles.data.{self.node.pk}.uri": [ENTERED_URI]}},
+        )
+
+    def test_include_all_graphs_true_or_missing_keeps_both_clauses(self):
+        for extra in ({}, {"include_all_graphs": True}):
+            should = self.rule_should(**extra)
+            self.assertEqual(len(should), 2)
+            self.assertIn("must_not", should[0]["bool"])
+            self.assertIn("nested", should[1])
+
     def test_empty_list_adds_no_clause(self):
         self.set_overrides(
             {"rules": [self.rule("r1")], "defaults": {COMPONENT_NAME: ["r1"]}}
