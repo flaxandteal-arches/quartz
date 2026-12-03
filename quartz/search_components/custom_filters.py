@@ -28,7 +28,9 @@ def effective_config():
     """The repo file overlaid per top-level key by the row's config; the row holds only
     overrides so the file's defaults cannot drift from the database.
     """
-    file_config = json.loads(Path(__file__).with_name("custom_filters.json").read_text())
+    file_config = json.loads(
+        Path(__file__).with_name("custom_filters.json").read_text()
+    )
     overrides = SearchComponent.objects.get(componentname=COMPONENT_NAME).config or {}
     config = {**file_config, **overrides}
     config["rules"] = config.get("rules") or []
@@ -41,14 +43,23 @@ def _resolve(rule):
 
     A name that fails keeps its raw name in the id slot, which matches nothing in ES.
     """
-    graph = GraphModel.objects.filter(slug=rule["graph"], source_identifier__isnull=True).first()
+    graph = GraphModel.objects.filter(
+        slug=rule["graph"], source_identifier__isnull=True
+    ).first()
     if graph is None:
-        logger.warning("Custom filter %s: graph slug %s not found", rule["id"], rule["graph"])
+        logger.warning(
+            "Custom filter %s: graph slug %s not found", rule["id"], rule["graph"]
+        )
         return rule["graph"], rule["node"], []
 
     node = Node.objects.filter(graph_id=graph.pk, alias=rule["node"]).first()
     if node is None:
-        logger.warning("Custom filter %s: node alias %s not found in graph %s", rule["id"], rule["node"], rule["graph"])
+        logger.warning(
+            "Custom filter %s: node alias %s not found in graph %s",
+            rule["id"],
+            rule["node"],
+            rule["graph"],
+        )
         return str(graph.pk), rule["node"], []
 
     uris = []
@@ -58,7 +69,12 @@ def _resolve(rule):
             list_item_values__value=label,
         ).first()
         if item is None:
-            logger.warning("Custom filter %s: label %s not found in the list of node %s", rule["id"], label, rule["node"])
+            logger.warning(
+                "Custom filter %s: label %s not found in the list of node %s",
+                rule["id"],
+                label,
+                rule["node"],
+            )
         else:
             item.get_child_uris(uris=uris)
     return str(graph.pk), str(node.pk), uris
