@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "id": "entered-heritage-items",
+      "label": "Entered",
+      "graph": "heritage_item",
+      "node": "designation_or_protection_type",
+      "values": ["Entered"],
+      "include_all_graphs": false
+    }
+  ],
+  "defaults": {
+    "lifecycle-state-filter": [
+      {
+        "id": "9375c9a7-dad2-4f14-a5c1-d7e329fdde4f",
+        "name": "Draft (Standard)",
+        "inverted": false
+      }
+    ],
+    "custom-filters": ["entered-heritage-items"]
+  }
+}

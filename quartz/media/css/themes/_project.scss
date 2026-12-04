@@ -48,6 +48,9 @@ article.main-search-container .search-footer {
     height: 80px;
     object-fit: cover;
 }
+
+.search-inline-filters-btns { flex-wrap: wrap; }
+.search-inline-filters-btns.open { max-height: 100px; }
 .photo-rename {
     margin: 0 10px 15px 0;
     padding: 0 5px;
