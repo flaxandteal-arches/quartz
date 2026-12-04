@@ -142,6 +142,60 @@ const viewModel = function(params) {
         return {url: url, name: name, fileId: fileId};
     };
 
+    // One draft name and error per file id, so reading them never touches a tile.
+    const renameInputs = {};
+    this.renameInput = function(tile) {
+        var info = self.getUrl(tile);
+        if (!renameInputs[info.fileId]) {
+            var path = ko.unwrap(ko.unwrap(tile.data[self.fileListNodeId])[0].path) || info.name;
+            renameInputs[info.fileId] = {
+                name: ko.observable(path.split('/').pop()),
+                error: ko.observable('')
+            };
+        }
+        return renameInputs[info.fileId];
+    };
+
+    // Resolves true when there is nothing to rename or the rename succeeded, false when it failed.
+    this.renameFile = function(tile) {
+        var fileId = self.getUrl(tile).fileId;
+        var input = self.renameInput(tile);
+        var entry = ko.unwrap(tile.data[self.fileListNodeId])[0];
+        input.error('');
+        var csrf = document.cookie.split('; ').find(function(c) { return c.startsWith('csrftoken='); });
+        return fetch(arches.urls.url_subpath + '/file-rename/' + fileId, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrf ? csrf.split('=')[1] : ''
+            },
+            body: JSON.stringify({name: input.name()})
+        }).then(function(response) {
+            return response.json().then(function(data) {
+                if (!response.ok) {
+                    input.error(data.message || response.statusText);
+                    return false;
+                }
+                // A later card Save sends the whole tile, so it must hold the new path.
+                var renamed = Object.assign({}, entry);
+                [['file_id', data.file_id], ['url', data.url], ['path', data.path], ['name', data.name]].forEach(function(pair) {
+                    if (ko.isObservable(entry[pair[0]])) {
+                        renamed[pair[0]] = ko.observable(pair[1]);
+                    } else {
+                        renamed[pair[0]] = pair[1];
+                    }
+                });
+                tile.data[self.fileListNodeId]([renamed]);
+                input.name(data.name);
+                return true;
+            });
+        }).catch(function(e) {
+            input.error(String(e));
+            return false;
+        });
+    };
+
     const HIDDEN_WIDGET_ALIASES = ['copyright_holder', 'copyright_type'];
 
     this.isHiddenWidget = function(widget) {
@@ -330,17 +384,45 @@ const viewModel = function(params) {
         self.savedOrder(null);
     };
 
+    this.storedBasename = function(tile) {
+        var path = ko.unwrap(ko.unwrap(tile.data[self.fileListNodeId])[0].path) || self.getUrl(tile).name;
+        return path.split('/').pop();
+    };
+
+    this.nameChanged = function(tile) {
+        if (!self.card.isWritable || !self.getUrl(tile).fileId) {
+            return false;
+        }
+        return self.renameInput(tile).name() !== self.storedBasename(tile);
+    };
+
     // order first, so the tile save below already carries the new sortorder
     this.saveTileAndOrder = function(tile) {
         self.saveOrder();
-        if (tile.dirty()) {
-            tile.save();
+        var save = function() {
+            if (tile.dirty()) {
+                tile.save();
+            }
+        };
+        if (!self.nameChanged(tile)) {
+            return save();
         }
+        // a failed rename shows its message and stops the save
+        return self.renameFile(tile).then(function(ok) {
+            if (ok) {
+                save();
+            }
+        });
     };
 
     this.resetTileAndOrder = function(tile) {
         tile.reset();
         self.resetOrder();
+        if (self.getUrl(tile).fileId) {
+            var input = self.renameInput(tile);
+            input.name(self.storedBasename(tile));
+            input.error('');
+        }
     };
 
     if (this.form && ko.unwrap(this.form.resourceId)) {
