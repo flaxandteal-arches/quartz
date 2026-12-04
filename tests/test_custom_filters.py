@@ -122,6 +122,13 @@ class CustomFiltersTests(ArchesTestCase):
         )
         self.assertEqual(self.filters({COMPONENT_NAME: "[]"}), [])
 
+    def test_malformed_param_adds_no_clause(self):
+        self.set_overrides(
+            {"rules": [self.rule("r1")], "defaults": {COMPONENT_NAME: ["r1"]}}
+        )
+        for value in ("notjson", "5", '"r1"', '{"a": 1}'):
+            self.assertEqual(self.filters({COMPONENT_NAME: value}), [], value)
+
     def test_unknown_id_is_ignored(self):
         self.set_overrides({"rules": [self.rule("r1")]})
         self.assertEqual(self.filters({COMPONENT_NAME: json.dumps(["nope"])}), [])

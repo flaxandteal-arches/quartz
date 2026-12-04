@@ -102,7 +102,12 @@ class CustomFilters(BaseSearchFilter):
     def append_dsl(self, search_query_object, **kwargs):
         config = effective_config()
         if COMPONENT_NAME in self.request.GET:
-            active_ids = json.loads(self.request.GET[COMPONENT_NAME])
+            try:
+                active_ids = json.loads(self.request.GET[COMPONENT_NAME])
+            except ValueError:
+                active_ids = []
+            if not isinstance(active_ids, list):
+                active_ids = []
         else:
             active_ids = config["defaults"].get(COMPONENT_NAME, [])
 
