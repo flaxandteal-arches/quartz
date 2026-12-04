@@ -11,6 +11,7 @@ from quartz.views.resource import (
     VersionedResourceEditorView,
     VersionedResourceEditLogView,
 )
+from quartz.views.file_rename import FileRenameView
 from quartz.views.image_metadata import ImageMetadataView
 from quartz.views.tile import ReorderTilesView
 from quartz.views.website_export import WebsiteExportView
@@ -40,6 +41,11 @@ _app_urlpatterns = [
         "image-metadata/<uuid:fileid>",
         ImageMetadataView.as_view(),
         name="image_metadata",
+    ),
+    path(
+        "file-rename/<uuid:fileid>",
+        FileRenameView.as_view(),
+        name="file_rename",
     ),
     re_path(
         r"^tiles/reorder_tiles$",

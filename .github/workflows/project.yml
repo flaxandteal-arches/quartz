@@ -285,6 +285,8 @@ jobs:
           CELERY_BROKER_URL: "amqp://rabbitmq"
           DJANGO_MODE: "DEV"
           DJANGO_DEBUG: "True"
+          # Cypress reaches the app over plain http, where browsers drop Secure cookies
+          SECURE_COOKIES: "false"
           DOMAIN_NAMES: "arches"
           PYTHONUNBUFFERED: "0"
           TZ: "PST"

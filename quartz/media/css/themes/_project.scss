@@ -51,3 +51,23 @@ article.main-search-container .search-footer {
 
 .search-inline-filters-btns { flex-wrap: wrap; }
 .search-inline-filters-btns.open { max-height: 100px; }
+.photo-rename {
+    margin: 0 10px 15px 0;
+    padding: 0 5px;
+}
+
+.photo-rename-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.photo-rename-label {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.photo-rename-input {
+    flex: 1 1 40px;
+    min-width: 0;
+}
