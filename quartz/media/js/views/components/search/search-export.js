@@ -3,8 +3,10 @@
 //  - the format is only reset to CSV when the resource type filter is cleared
 //    if the selected format actually needs that filter (tile excel, geojson),
 //    so XML (which works across all resource types) is kept.
-// The XML download itself needs no other changes: executeExport() opens
-// this.url(), which the project-level export_results view serves.
+//  - an immediate XML export is fetched in the panel rather than opened in a
+//    new tab, so "nothing to export" and search errors are shown in the panel
+//    (not as raw JSON) and a successful download says how many places were
+//    exported and why the rest were skipped (X-Export-Summary header).
 
 import $ from 'jquery';
 import ko from 'knockout';
@@ -107,11 +109,52 @@ const viewModel = function(sharedStateObject) {
         });
     };
 
+    this.downloadXml = function(){
+        self.downloadPending(true);
+        var showMessage = function(message) {
+            self.downloadPending(false);
+            self.result(message);
+            self.downloadStarted(true);
+            window.setTimeout(function(){
+                self.downloadStarted(false);
+            }, 20000);
+        };
+        fetch(this.url(), {credentials: 'same-origin'}).then(function(response) {
+            var type = response.headers.get('Content-Type') || '';
+            if (type.indexOf('application/json') !== -1) {
+                return response.json().then(function(body) {
+                    showMessage(body.message || 'Export failed');
+                });
+            }
+            if (!response.ok) {
+                showMessage('Export failed');
+                return null;
+            }
+            var summary = decodeURIComponent(response.headers.get('X-Export-Summary') || '');
+            var disposition = response.headers.get('Content-Disposition') || '';
+            var match = /filename="([^"]+)"/.exec(disposition);
+            return response.blob().then(function(blob) {
+                var link = document.createElement('a');
+                link.href = window.URL.createObjectURL(blob);
+                link.download = match ? match[1] : 'heritage-register.xml';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(link.href);
+                showMessage(summary);
+            });
+        }).catch(function() {
+            showMessage('Export failed');
+        });
+    };
+
     this.executeExport = function(limit){
         if (ko.unwrap(self.format()) === 'geojson' && this.total() <= limit) {
             window.open(this.geojsonUrl());
         } else if (this.total() > limit) {
             this.getExportData();
+        } else if (ko.unwrap(self.format()) === 'xml' && this.total() > 0) {
+            this.downloadXml();
         } else if (this.total() > 0) {
             window.open(this.url());
         }

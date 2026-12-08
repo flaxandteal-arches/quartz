@@ -452,6 +452,21 @@ def public_resource_ids(resource_ids):
     return {rid for rid in resource_ids if labels.get(str(rid)) == PUBLIC_LABEL.lower()}
 
 
+def _visibility_nodes_for_heritage():
+    heritage_graph = str(HERITAGE_ITEM_GRAPH_ID)
+    return [n for n in get_visibility_nodes() if n["graph_id"] == heritage_graph]
+
+
+def _final_ids_for_public_drafts(draft_ids, unversioned_ids):
+    """Final versions of the given Public Drafts, plus unversioned Public items.
+
+    Returns:
+        tuple: (resource ids, resource group ids with no Final version)
+    """
+    final_ids, missing, _ = get_final_resource_ids(list(draft_ids))
+    return list(dict.fromkeys(list(final_ids) + list(unversioned_ids))), missing
+
+
 def select_public_resource_ids():
     """Heritage Items to export: Final versions of those with a Public Draft.
 
@@ -468,10 +483,7 @@ def select_public_resource_ids():
     if not uris:
         return [], []
 
-    heritage_graph = str(HERITAGE_ITEM_GRAPH_ID)
-    visibility_nodes = [
-        n for n in get_visibility_nodes() if n["graph_id"] == heritage_graph
-    ]
+    visibility_nodes = _visibility_nodes_for_heritage()
     heritage_visibility = get_visibility_node_for_graph(
         visibility_nodes, HERITAGE_ITEM_GRAPH_ID
     )
@@ -479,7 +491,6 @@ def select_public_resource_ids():
         return [], []
 
     draft_ids = get_visible_draft_resource_ids(heritage_visibility, uris)
-    final_ids, missing, _ = get_final_resource_ids(draft_ids)
 
     # Active and Public Heritage Items that are not part of any version group.
     active_public = get_visible_resource_ids(visibility_nodes, uris)
@@ -490,7 +501,80 @@ def select_public_resource_ids():
     )
     unversioned = [pk for pk in active_public if pk not in versioned]
 
-    return list(dict.fromkeys(list(final_ids) + unversioned)), missing
+    return _final_ids_for_public_drafts(draft_ids, unversioned)
+
+
+def resolve_exportable_resource_ids(candidate_ids):
+    """Narrow arbitrary resource ids (e.g. search results) to what is exportable.
+
+    Applies the same rules as ``select_public_resource_ids`` to a given set:
+
+    * Any version of a versioned Heritage Item (Draft, Final or an archived
+      version) stands for its whole resource group. The group is exported
+      only if its Draft is Public, and what is exported is the Final (Active)
+      version, never the Draft or an older version. Several versions of one
+      group in ``candidate_ids`` therefore yield a single place.
+    * Heritage Items with no version history are kept when Active and Public.
+
+    ``export_register_xml`` then re-checks Public and Entered on the result.
+
+    Args:
+        candidate_ids: resource ids (UUIDs or their string form).
+
+    Returns:
+        tuple: (resource ids, resource group ids with no Final version)
+    """
+    candidates = list(dict.fromkeys(UUID(str(rid)) for rid in candidate_ids))
+    heritage_ids = _heritage_item_ids(candidates)
+    if not heritage_ids:
+        return [], []
+
+    versioned, group_ids = _version_membership(heritage_ids)
+
+    # The Draft of each group decides whether the group is public.
+    public_drafts = public_resource_ids(_draft_ids_in_groups(group_ids))
+
+    unversioned_active = _active_ids([h for h in heritage_ids if h not in versioned])
+    unversioned_public = public_resource_ids(unversioned_active)
+    unversioned = [pk for pk in unversioned_active if pk in unversioned_public]
+
+    return _final_ids_for_public_drafts(public_drafts, unversioned)
+
+
+def _heritage_item_ids(resource_ids):
+    return list(
+        ResourceInstance.objects.filter(
+            pk__in=resource_ids, graph_id=HERITAGE_ITEM_GRAPH_ID
+        ).values_list("pk", flat=True)
+    )
+
+
+def _version_membership(resource_ids):
+    """(ids that belong to a version group, the groups they belong to)."""
+    rows = list(
+        VersionedResource.objects.filter(
+            resourceinstance_id__in=resource_ids
+        ).values_list("pk", "resource_group_id")
+    )
+    return {pk for pk, _ in rows}, {group for _, group in rows}
+
+
+def _draft_ids_in_groups(group_ids):
+    return list(
+        VersionedResource.objects.filter(
+            resource_group_id__in=group_ids,
+            resourceinstance__resource_instance_lifecycle_state__name="Draft",
+        ).values_list("pk", flat=True)
+    )
+
+
+def _active_ids(resource_ids):
+    return list(
+        ResourceInstance.objects.filter(
+            pk__in=resource_ids,
+            resource_instance_lifecycle_state__name="Active",
+        ).values_list("pk", flat=True)
+    )
 
 
 def export_register_xml(
@@ -520,14 +604,7 @@ def export_register_xml(
 
     # Scope, decided from the database before any permission filtering so a
     # user's permissions never change which places are in the register.
-    heritage_graph = str(HERITAGE_ITEM_GRAPH_ID)
-    heritage_ids = [
-        pk
-        for pk, graph_id in ResourceInstance.objects.filter(
-            pk__in=resource_ids
-        ).values_list("pk", "graph_id")
-        if str(graph_id) == heritage_graph
-    ]
+    heritage_ids = _heritage_item_ids(resource_ids)
     public = public_resource_ids(heritage_ids)
     entered = entered_resource_ids(
         [rid for rid in heritage_ids if rid in public], nodes

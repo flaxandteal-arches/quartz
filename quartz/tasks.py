@@ -174,7 +174,10 @@ def export_register_xml_task(self, userid, request_values):
     from arches.app.utils.message_contexts import return_message_context
     from arches.app.utils.permission_backend import get_nodegroups_by_perm
 
-    from quartz.utils.public_xml_export import export_register_xml
+    from quartz.utils.public_xml_export import (
+        export_register_xml,
+        resolve_exportable_resource_ids,
+    )
     from quartz.views.search_export import get_search_resource_ids
 
     settings.update_from_db()
@@ -192,7 +195,13 @@ def export_register_xml_task(self, userid, request_values):
         if key != "path":
             request.GET.__setitem__(key, value[0])
 
-    ids = get_search_resource_ids(request)
+    ids, missing_groups = resolve_exportable_resource_ids(
+        get_search_resource_ids(request)
+    )
+    for group_id in missing_groups:
+        logger.warning(
+            "XML export task: resource group %s has no Final version", group_id
+        )
     buffer = BytesIO()
     result = export_register_xml(
         ids,

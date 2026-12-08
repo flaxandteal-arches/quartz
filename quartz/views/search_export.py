@@ -14,11 +14,12 @@ permissions applied. Anything else in the search results is skipped.
 import datetime
 import logging
 from io import BytesIO
+from urllib.parse import quote
 from uuid import UUID
 
 from django.http import HttpResponse
 from django.urls import get_script_prefix, resolve, reverse
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 
 from arches.app.models.system_settings import settings
 from arches.app.utils.betterJSONSerializer import JSONDeserializer
@@ -30,6 +31,14 @@ from arches.app.views import search as arches_search
 logger = logging.getLogger(__name__)
 
 XML_FORMAT = "xml"
+
+# Result of an export that never got as far as writing places.
+NO_PLACES = {
+    "count": 0,
+    "skipped_other_graph": 0,
+    "skipped_not_public": 0,
+    "skipped_not_entered": 0,
+}
 
 
 class SearchFailed(Exception):
@@ -59,16 +68,50 @@ def get_search_resource_ids(request):
     return [UUID(hit["_id"]) for hit in hits]
 
 
-def _nothing_to_export():
-    return JSONResponse(
-        {
-            "success": False,
-            "message": _(
-                "None of the results are Public Heritage Items with status "
-                "Entered, so there is nothing to export."
-            ),
-        }
+def export_summary(searched, result):
+    """One line saying what was exported and why the rest was not.
+
+    Args:
+        searched: number of resources in the search results.
+        result: the dict returned by ``export_register_xml``.
+    """
+    count = result["count"]
+    resolved = (
+        count
+        + result["skipped_other_graph"]
+        + result["skipped_not_public"]
+        + result["skipped_not_entered"]
     )
+    parts = [
+        ngettext("%(n)d place exported", "%(n)d places exported", count) % {"n": count}
+    ]
+    for key, label in (
+        ("skipped_not_public", _("%(n)d not Public")),
+        ("skipped_not_entered", _("%(n)d not Entered")),
+    ):
+        if result[key]:
+            parts.append(label % {"n": result[key]})
+    # Dropped before export: other resource types, resources whose Draft is
+    # not Public, and groups with no Final version.
+    unavailable = max(searched - resolved, 0)
+    if unavailable:
+        parts.append(
+            _(
+                "%(n)d not exportable (not a Heritage Item, Draft not Public or no Final version)"
+            )
+            % {"n": unavailable}
+        )
+    return ", ".join(parts)
+
+
+def _nothing_to_export(searched=0, result=None):
+    message = _(
+        "None of the results are Public Heritage Items with status "
+        "Entered, so there is nothing to export."
+    )
+    if result is not None:
+        message = f"{message} ({export_summary(searched, result)})"
+    return JSONResponse({"success": False, "message": message})
 
 
 def _submit_background_export(request, total, limit):
@@ -126,7 +169,10 @@ def export_results(request):
     if request.GET.get("format") != XML_FORMAT:
         return arches_search.export_results(request)
 
-    from quartz.utils.public_xml_export import export_register_xml
+    from quartz.utils.public_xml_export import (
+        export_register_xml,
+        resolve_exportable_resource_ids,
+    )
 
     total = int(request.GET.get("total", 0))
     limit = settings.SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD
@@ -145,6 +191,14 @@ def export_results(request):
     if not ids:
         return JSONResponse({"success": False, "message": _("No resources to export.")})
 
+    # Export the Final version of each public resource, never a Draft.
+    searched = len(ids)
+    ids, missing_groups = resolve_exportable_resource_ids(ids)
+    for group_id in missing_groups:
+        logger.warning("XML export: resource group %s has no Final version", group_id)
+    if not ids:
+        return _nothing_to_export(searched, NO_PLACES)
+
     permitted = get_nodegroups_by_perm(request.user, "models.read_nodegroup")
 
     buffer = BytesIO()
@@ -159,7 +213,7 @@ def export_results(request):
         result["skipped_not_entered"],
     )
     if result["count"] == 0:
-        return _nothing_to_export()
+        return _nothing_to_export(searched, result)
 
     response = HttpResponse(
         buffer.getvalue(), content_type="application/xml; charset=utf-8"
@@ -167,4 +221,7 @@ def export_results(request):
     response["Content-Disposition"] = (
         f'attachment; filename="heritage-register-{datetime.date.today().isoformat()}.xml"'
     )
+    # Read by the search panel, which downloads the file itself so it can show
+    # this message. Percent-encoded because headers must be ASCII.
+    response["X-Export-Summary"] = quote(export_summary(searched, result))
     return response

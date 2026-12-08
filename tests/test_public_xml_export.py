@@ -11,9 +11,12 @@ Run:
 import xml.etree.ElementTree as ET
 from io import BytesIO
 from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
 
 from django.test import SimpleTestCase
 
+from quartz.views.search_export import NO_PLACES, export_summary
 from quartz.utils.public_xml_export import (
     CRITERION_DETAILS,
     NAMESPACE,
@@ -26,6 +29,7 @@ from quartz.utils.public_xml_export import (
     place_to_element,
     reference_labels,
     register_date,
+    resolve_exportable_resource_ids,
     write_xml_tree,
 )
 
@@ -314,3 +318,106 @@ class CollectAndBuildTests(SimpleTestCase):
         buffer = BytesIO()
         write_xml_tree(build_xml_tree([(el, "602764", "x")]), buffer)
         self.assertIn("&lt;p&gt;Desc&lt;/p&gt;", buffer.getvalue().decode("utf-8"))
+
+
+MODULE = "quartz.utils.public_xml_export"
+
+
+class ResolveExportableTests(SimpleTestCase):
+    """Draft/Final resolution, with the database lookups patched out."""
+
+    def setUp(self):
+        self.draft, self.final, self.old = uuid4(), uuid4(), uuid4()
+        self.group = uuid4()
+        self.loose = uuid4()  # a Heritage Item with no version history
+        self.public = set()
+        self.heritage = set()
+        self.versioned = set()
+        self.has_final = True
+
+        def final_ids(draft_ids):
+            groups = {self.group} if draft_ids else set()
+            if self.has_final:
+                return [self.final] * len(groups), [], {}
+            return [], list(groups), {}
+
+        patches = {
+            "_heritage_item_ids": lambda ids: [i for i in ids if i in self.heritage],
+            "_version_membership": lambda ids: (
+                {i for i in ids if i in self.versioned},
+                {self.group} if any(i in self.versioned for i in ids) else set(),
+            ),
+            "_draft_ids_in_groups": lambda groups: [self.draft] if groups else [],
+            "_active_ids": lambda ids: list(ids),
+            "public_resource_ids": lambda ids: {i for i in ids if i in self.public},
+            "get_final_resource_ids": final_ids,
+        }
+        for name, fn in patches.items():
+            p = mock.patch(f"{MODULE}.{name}", side_effect=fn)
+            p.start()
+            self.addCleanup(p.stop)
+
+        self.heritage |= {self.draft, self.final, self.old, self.loose}
+        self.versioned |= {self.draft, self.final, self.old}
+
+    def test_draft_in_results_exports_the_final_not_the_draft(self):
+        self.public.add(self.draft)
+        ids, missing = resolve_exportable_resource_ids([self.draft])
+        self.assertEqual(ids, [self.final])
+        self.assertEqual(missing, [])
+
+    def test_every_version_of_a_group_gives_one_place(self):
+        self.public.add(self.draft)
+        ids, _ = resolve_exportable_resource_ids([self.draft, self.final, self.old])
+        self.assertEqual(ids, [self.final])
+
+    def test_private_draft_blocks_a_public_final(self):
+        self.public.add(self.final)  # Final says public, Draft does not
+        ids, _ = resolve_exportable_resource_ids([self.final, self.draft])
+        self.assertEqual(ids, [])
+
+    def test_group_without_a_final_is_reported_and_skipped(self):
+        self.public.add(self.draft)
+        self.has_final = False
+        ids, missing = resolve_exportable_resource_ids([self.draft])
+        self.assertEqual(ids, [])
+        self.assertEqual(missing, [self.group])
+
+    def test_unversioned_item_needs_to_be_public(self):
+        self.assertEqual(resolve_exportable_resource_ids([self.loose]), ([], []))
+        self.public.add(self.loose)
+        self.assertEqual(
+            resolve_exportable_resource_ids([self.loose]), ([self.loose], [])
+        )
+
+    def test_other_graphs_and_empty_input_are_ignored(self):
+        self.assertEqual(resolve_exportable_resource_ids([uuid4()]), ([], []))
+        self.assertEqual(resolve_exportable_resource_ids([]), ([], []))
+
+    def test_accepts_string_ids(self):
+        self.public.add(self.draft)
+        ids, _ = resolve_exportable_resource_ids([str(self.draft)])
+        self.assertEqual(ids, [self.final])
+
+
+class ExportSummaryTests(SimpleTestCase):
+    def result(self, **overrides):
+        return {**NO_PLACES, **overrides}
+
+    def test_reports_exported_and_each_kind_of_skip(self):
+        summary = export_summary(
+            10,
+            self.result(count=6, skipped_not_public=2, skipped_not_entered=2),
+        )
+        self.assertEqual(summary, "6 places exported, 2 not Public, 2 not Entered")
+
+    def test_results_dropped_before_export_are_counted(self):
+        summary = export_summary(10, self.result(count=6))
+        self.assertIn("6 places exported", summary)
+        self.assertIn("4 not exportable", summary)
+
+    def test_singular_and_nothing_skipped(self):
+        self.assertEqual(export_summary(1, self.result(count=1)), "1 place exported")
+
+    def test_nothing_resolved(self):
+        self.assertIn("3 not exportable", export_summary(3, NO_PLACES))
