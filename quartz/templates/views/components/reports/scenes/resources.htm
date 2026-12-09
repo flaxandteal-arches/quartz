@@ -5,7 +5,7 @@
 {% block body %}
 
 <!-- Associated Archive section -->
-<div class="aher-report-section" data-bind="visible: !!dataConfig.archive">
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('associated archives')) && !!dataConfig.archive">
     <h2 class="aher-report-section-title">
         <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.archive)}, onReportSectionToggleAria: visible.archive, sectionName: $data.cards?.archive?.model.name() || '{% trans "Associated Archive Objects" %}'" class="fa toggle"></i>
         <span data-bind="text: $data.cards?.archive?.model.name() || '{% trans "Associated Archive Objects" %}'"></span>

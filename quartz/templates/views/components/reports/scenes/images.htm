@@ -60,7 +60,7 @@
     </div>
 </div>
 
-<div class="aher-report-section">
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('images'))">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.images)}, onReportSectionToggleAria: visible.images, sectionName: $data.cards?.images?.model.name() || '{% trans "Images" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.images?.model.name() || '{% trans "Images" %}'"></span></h2>
     <!-- ko if: checkCardsAvailable($data.cards) -->
      <a href="#" data-bind="{if: cards.images, click: function(){addNewTile(cards.images)}}" class="aher-report-a"><i class="fa fa-mail-reply"></i> {% trans "Add Photo" %}</a>

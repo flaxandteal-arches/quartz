@@ -5,7 +5,7 @@
 {% block body %}
 
 <!-- Associated People and Organizations section -->
-<div class="aher-report-section" data-bind="visible: !!dataConfig.people">
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('associated people and organizations')) && !!dataConfig.people">
     <h2 class="aher-report-section-title">
         <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.people)}, onReportSectionToggleAria: visible.people, sectionName: '{% trans "Associated People and Organizations" %}'" class="fa toggle"></i>
         {% trans "Associated People and Organizations" %}

@@ -4,7 +4,7 @@
 
 {% block body %}
 <!-- Geometry/Map -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.protection">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('designation and protection assignment')) && !!dataConfig.protection">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.geospatial)}, onReportSectionToggleAria: visible.geospatial, sectionName: $data.cards?.designations?.model.name() || '{% trans "Designation/Protection" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.designations?.model.name() || '{% trans "Designation/Protection" %}'"></span></h2>
     <!-- ko if: checkCardsAvailable($data.cards) -->
     <a href="#" class="aher-report-a" data-bind="{if: cards.designations, click: function(){addNewTile(cards.designations)}}">
@@ -110,7 +110,7 @@
 </div>
 
 <!-- Area Assignments -->
-<div class="aher-report-section" data-bind="if: dataConfig.areaAssignment">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('area assignments')) && dataConfig.areaAssignment">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.areaAssignment)}, onReportSectionToggleAria: visible.areaAssignment, sectionName: '{% trans "Area Assignments" %}'" class="fa toggle"></i> {% trans "Area Assignments" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.areaAssignment || locationRoot, click: function(){addNewTile(cards.areaAssignment || locationRoot)}}"><i class="fa fa-mail-reply"></i> <span data-bind="if: areaAssignment().length">{% trans "Edit Area Assignment" %}</span><span data-bind="ifnot: areaAssignment().length">{% trans "Add Area Assignment" %}</span></a>
 
@@ -170,7 +170,7 @@
 </div>
 
 <!-- Land Use Classification -->
-<div class="aher-report-section" data-bind="if: dataConfig.landUse">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('land use classification assignment')) && dataConfig.landUse">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.landUse)}, onReportSectionToggleAria: visible.landUse, sectionName: '{% trans "Land Use Classification Assignment" %}'" class="fa toggle"></i> {% trans "Land Use Classification Assignment" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.landUse || locationRoot, event:{ mousedown:function(d, e){addNewTile(cards.landUse || locationRoot, e)}}}"><i class="fa fa-mail-reply"></i> <span data-bind="if: landUseClassification().length">{% trans "Edit Classification" %}</span><span data-bind="ifnot: landUseClassification().length">{% trans "Add Classification" %}</span></a>
 

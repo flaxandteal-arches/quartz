@@ -19,7 +19,7 @@
     <!-- Link nav -->
     <div class="aher-report-anchor-container">
         <ol class="aher-report-anchors breadcrumb">
-            <!-- ko foreach: {data: sections, as: 'section'} -->
+            <!-- ko foreach: {data: visibleSections, as: 'section'} -->
             <li tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function(){$parent.activeSection(section.id)},
                 css: {active: $parent.activeSection() === section.id},
                 text: section.title, attr: {'aria-controls': 'tabcontent_' + section.id, 'aria-expanded': $parent.activeSection() === section.id ? 'true' : 'false'}"

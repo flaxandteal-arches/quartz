@@ -1,4 +1,5 @@
 import ko from "knockout";
+import arches from "arches";
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
 
 const standardizeNode = (obj) => {
@@ -124,7 +125,36 @@ const removeTileFromResourceTree = (resourceObj, tileid) => {
     return resourceObj;
 };
 
+const usedCards = ko.observable(null);
+const usedNodes = ko.observable(null);
+
 export default {
+    usedCards,
+    usedNodes,
+
+    // Null usage means "unknown": the report shows everything.
+    cardUsed: (name) => {
+        const used = usedCards();
+        return !used || used.has(name.toLowerCase());
+    },
+
+    loadUsedCards: async (resourceid) => {
+        usedNodes(null);
+        usedCards(null);
+        try {
+            const response = await fetch(
+                `${arches.urls.url_subpath}/report-usage/${resourceid}`
+            );
+            if (!response.ok) return;
+            const usage = await response.json();
+            if (!usage.generated_at) return;
+            usedNodes(new Set(usage.nodes.map((node) => node.alias)));
+            usedCards(new Set(usage.cards.map((card) => card.toLowerCase())));
+        } catch (e) {
+            console.error("report-usage failed; showing all sections", e);
+        }
+    },
+
     defaultTableConfig: {
         responsive: {
             breakpoints: [

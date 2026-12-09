@@ -4,7 +4,7 @@
 
 {% block body %}
 <!-- Geometry/Map -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.geometry">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('geometry')) && !!dataConfig.geometry">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.coordinates)}, onReportSectionToggleAria: visible.coordinates, sectionName: '{% trans "Geometry" %}'" class="fa toggle"></i> {% trans "Geometry" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.locationGeometry && !coordinateData || locationRoot, click: function(){addNewTile(cards.locationGeometry || locationRoot)}}">
         <i class="fa fa-mail-reply"></i> {% trans "Add Geometry" %}
@@ -172,7 +172,7 @@
 </div>
 
 <!-- Addresses -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.addresses">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('addresses')) && !!dataConfig.addresses">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.addresses)}, onReportSectionToggleAria: visible.addresses, sectionName: '{% trans "Addresses" %}'" class="fa toggle"></i> {% trans "Addresses" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.addresses || locationRoot, click: function(){addNewTile(cards.addresses || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Address" %}</a>
 
@@ -248,7 +248,7 @@
 </div>
 
 <!-- Location Description -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.locationDescription">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('location descriptions')) && !!dataConfig.locationDescription">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.descriptions)}, onReportSectionToggleAria: visible.descriptions, sectionName: '{% trans "Location Descriptions" %}'" class="fa toggle"></i> {% trans "Location Descriptions" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.locationDescriptions || locationRoot, click: function(){addNewTile(cards.locationDescriptions || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Description" %}</a>
 
@@ -298,7 +298,7 @@
 </div>
 
 <!-- Admin Areas -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.administrativeAreas">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('localities/administrative areas')) && !!dataConfig.administrativeAreas">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.administrativeAreas)}, onReportSectionToggleAria: visible.administrativeAreas, sectionName: '{% trans "Localities/Administrative Areas" %}'" class="fa toggle"></i> {% trans "Localities/Administrative Areas" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.administrativeAreas || locationRoot, click: function(){addNewTile(cards.administrativeAreas || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Area" %}</a>
 
@@ -350,7 +350,7 @@
 </div>
 
 <!-- National Grid References -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.nationalGrid">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('national grid references')) && !!dataConfig.nationalGrid">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.nationalGrid)}, onReportSectionToggleAria: visible.nationalGrid, sectionName: '{% trans "National Grid References" %}'" class="fa toggle"></i> {% trans "National Grid References" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.nationalGridReferences || locationRoot, click: function(){addNewTile(cards.nationalGridReferences || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Grid Reference" %}</a>
 
@@ -398,7 +398,7 @@
 </div>
 
 <!-- Lot on Plan -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.lotOnPlan">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('lot-on-plan')) && !!dataConfig.lotOnPlan">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.lotOnPlan)}, onReportSectionToggleAria: visible.lotOnPlan, sectionName: '{% trans "Lot-on-Plan" %}'" class="fa toggle"></i> {% trans "Lot-on-Plan" %}</h2>
 
     <!-- Collapsible content -->
@@ -442,7 +442,7 @@
 </div>
 
 <!-- Named Locations -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.namedLocations">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('named locations')) && !!dataConfig.namedLocations">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.namedLocations)}, onReportSectionToggleAria: visible.namedLocations, sectionName: '{% trans "Named Locations" %}'" class="fa toggle"></i> {% trans "Named Locations" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.namedLocations || locationRoot, click: function(){addNewTile(cards.namedLocations || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Location" %}</a>
 
