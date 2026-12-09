@@ -197,11 +197,18 @@ class CollectAndBuildTests(SimpleTestCase):
             tile("g-theme", {"n-theme": ref("05 Developing economies")}),
             tile(
                 "g-desig",
-                {"n-status": ref("Entered"), "n-start": "2010-10-08"},
-                tileid="t-entered",
+                {
+                    "n-status": ref("Entered"),
+                    "n-start": "2010-10-08",
+                    "n-crit": ref("D"),
+                },
+                tileid="t-d",
             ),
-            tile("g-desig", {"n-crit": ref("D")}, tileid="t-d"),
-            tile("g-desig", {"n-crit": ref("A")}, tileid="t-a"),
+            tile(
+                "g-desig",
+                {"n-status": ref("Entered"), "n-crit": ref("A")},
+                tileid="t-a",
+            ),
             tile("g-sos", {"n-sos": text("<p>A statement</p>")}, parent="t-a"),
             tile("g-sos", {"n-sos": text("<p>D statement</p>")}, parent="t-d"),
             tile("g-other", {"n-x": "ignored"}),
@@ -249,6 +256,23 @@ class CollectAndBuildTests(SimpleTestCase):
         self.assertEqual(
             collect_place(tiles, NODES)["register_entry_date"], "2010-10-08 00:00:00"
         )
+
+    def test_criteria_of_non_entered_designations_are_not_exported(self):
+        tiles = [
+            tile(
+                "g-desig",
+                {"n-status": ref("Entered"), "n-crit": ref("A")},
+                tileid="t-entered",
+            ),
+            tile(
+                "g-desig",
+                {"n-status": ref("Removed"), "n-crit": ref("C")},
+                tileid="t-removed",
+            ),
+            tile("g-sos", {"n-sos": text("<p>A</p>")}, parent="t-entered"),
+            tile("g-sos", {"n-sos": text("<p>C</p>")}, parent="t-removed"),
+        ]
+        self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "<p>A</p>")])
 
     def test_address_falls_back_to_full_address_and_locality(self):
         tiles = [

@@ -309,11 +309,12 @@ def collect_place(tiles, nodes, language="en"):
 
     name, alternates = choose_names(names)
 
-    entry_dates = [
-        d["start"] for d in designations if ENTERED_LABEL in d["status"] and d["start"]
-    ]
+    # Only the Entered designation counts: criteria and dates on a Removed (or
+    # any other status) designation are not part of the register entry.
+    entered = [d for d in designations if ENTERED_LABEL in d["status"]]
+    entry_dates = [d["start"] for d in entered if d["start"]]
     criteria = []
-    for designation in designations:
+    for designation in entered:
         for label in designation["criteria"]:
             criteria.append((label, "".join(statements.get(designation["tileid"], []))))
 
