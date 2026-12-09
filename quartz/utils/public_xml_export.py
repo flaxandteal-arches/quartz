@@ -6,10 +6,12 @@ XML file (``heritage_places`` > ``place`` with ``place_ref``, ``name``,
 ``register_entry_date``, ``alternate_name`` and ``criterion``), plus
 ``place_type`` and ``thematic_framework`` elements for researchers.
 
-Only Heritage Items that have Heritage Item Visibility set to Public and a
-designation and protection status of "Entered" are exported (the records on the
-public website). ``export_register_xml`` applies both rules itself, so no
-caller can bypass them.
+Only Heritage Items that are Public and have a designation and protection
+status of "Entered" are exported (the records on the public website). Public
+is decided from the Draft, as on the website, by ``select_public_resource_ids``
+and ``resolve_exportable_resource_ids``; ``export_register_xml`` itself
+enforces Entered. See the TO SWITCH note in it to also require the Final to be
+Public.
 
 Values are read straight from the database. This deliberately bypasses the
 Arches search/CSV export, which reads from Elasticsearch, skips nodes flagged
@@ -474,8 +476,8 @@ def select_public_resource_ids():
     The Draft's Heritage Item Visibility decides which places are candidates
     and the Final (Active) version is what is exported, as in the public
     export. Heritage Items with no version history are included when they are
-    Active and Public. ``export_register_xml`` then re-checks Public and Entered
-    on what it is given.
+    Active and Public. ``export_register_xml`` then re-checks Entered on what
+    it is given.
 
     Returns:
         tuple: (resource ids, resource group ids with no Final version)
@@ -517,7 +519,7 @@ def resolve_exportable_resource_ids(candidate_ids):
       group in ``candidate_ids`` therefore yield a single place.
     * Heritage Items with no version history are kept when Active and Public.
 
-    ``export_register_xml`` then re-checks Public and Entered on the result.
+    ``export_register_xml`` then re-checks Entered on the result.
 
     Args:
         candidate_ids: resource ids (UUIDs or their string form).
@@ -583,9 +585,9 @@ def export_register_xml(
 ):
     """Write the register XML for ``resource_ids`` to ``output_path``.
 
-    Only Heritage Items with Heritage Item Visibility Public and designation
-    status Entered are written. Anything else in ``resource_ids`` is skipped
-    and counted in the result.
+    Only Heritage Items with designation status Entered are written. Public
+    must already have been decided from the Draft (see the module docstring).
+    Anything else in ``resource_ids`` is skipped and counted in the result.
 
     Args:
         resource_ids: candidate resource ids (UUIDs or their string form).
@@ -606,14 +608,25 @@ def export_register_xml(
     # Scope, decided from the database before any permission filtering so a
     # user's permissions never change which places are in the register.
     heritage_ids = _heritage_item_ids(resource_ids)
-    public = public_resource_ids(heritage_ids)
-    entered = entered_resource_ids(
-        [rid for rid in heritage_ids if rid in public], nodes
-    )
-    kept = [rid for rid in resource_ids if rid in public and rid in entered]
+    # The Final's own Heritage Item Visibility is deliberately not checked.
+    # Callers pass ids from ``select_public_resource_ids`` or
+    # ``resolve_exportable_resource_ids``, which decide Public from the Draft,
+    # exactly as the public website does.
+    # TO SWITCH: if the website is changed to also require the Final to be
+    # Public, replace the two lines below with the commented block. It is the
+    # stricter check and the reason ``skipped_not_public`` exists.
+    # public = public_resource_ids(heritage_ids)
+    # entered = entered_resource_ids(
+    #     [rid for rid in heritage_ids if rid in public], nodes
+    # )
+    # kept = [rid for rid in resource_ids if rid in public and rid in entered]
+    # skipped_not_public = len(heritage_ids) - len(public)
+    # skipped_not_entered = len(public) - len(kept)
+    entered = entered_resource_ids(heritage_ids, nodes)
+    kept = [rid for rid in resource_ids if rid in entered]
     skipped_other_graph = len(resource_ids) - len(heritage_ids)
-    skipped_not_public = len(heritage_ids) - len(public)
-    skipped_not_entered = len(public) - len(kept)
+    skipped_not_public = 0
+    skipped_not_entered = len(heritage_ids) - len(kept)
 
     dropped_fields = []
     if permitted_nodegroups is not None:
