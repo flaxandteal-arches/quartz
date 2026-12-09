@@ -1,7 +1,8 @@
-from django.core.cache import caches
 from django.db import connection
+from django.utils import timezone
 
 from arches.app.models.models import Node
+from quartz.models import ReportNodeUsage
 
 # A node is used when some committed tile holds a number, a boolean or a non-blank string
 # anywhere in its value. A localised string (members carrying "direction") counts only
@@ -40,10 +41,18 @@ def resource_usage(resourceid):
     return _used("ri.resourceinstanceid = %s", str(resourceid))
 
 
-def cached_graph_usage(graphid):
-    cache = caches["report_usage"]
-    usage = cache.get(str(graphid))
-    if usage is None:
-        usage = graph_usage(graphid)
-        cache.set(str(graphid), usage)
-    return usage
+def store_graph_usage(graphid):
+    """Scan the graph's tiles and save its used node ids; returns the saved row."""
+    node_ids = graph_usage(graphid)["nodes"]
+    row, _ = ReportNodeUsage.objects.update_or_create(
+        graphid=graphid, defaults={"nodeids": node_ids, "generated_at": timezone.now()}
+    )
+    return row
+
+
+def stored_graph_usage(graphid):
+    """(node ids, generated_at) saved by setup_report_usage, or (set(), None) if never run."""
+    row = ReportNodeUsage.objects.filter(pk=graphid).first()
+    if row is None:
+        return set(), None
+    return set(row.nodeids), row.generated_at

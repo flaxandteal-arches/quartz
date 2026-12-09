@@ -4,7 +4,7 @@ from django.db import connection
 from arches.app.models.models import GraphModel, Node
 from arches.app.models.system_settings import settings as arches_settings
 from arches_search.models.models import NodeFilterConfig
-from quartz.utils.report_usage import cached_graph_usage
+from quartz.utils.report_usage import graph_usage
 
 SLUG = "filtering"
 
@@ -20,9 +20,11 @@ def _controlled_list_size(list_id):
         return cursor.fetchone()[0]
 
 
-def _node_is_populated(graph, node):
+def _node_is_populated(graph, node, used_nodes=None):
     """True if any committed tile in this graph holds a non-empty value for the node."""
-    return str(node.nodeid) in cached_graph_usage(graph.pk)["nodes"]
+    if used_nodes is None:
+        used_nodes = graph_usage(graph.pk)["nodes"]
+    return str(node.nodeid) in used_nodes
 
 
 def build_filter_config(graph, max_nodes, max_options, populated_only):
@@ -51,6 +53,7 @@ def build_filter_config(graph, max_nodes, max_options, populated_only):
         .order_by("sortorder", "name")
     )
 
+    used_nodes = graph_usage(graph.pk)["nodes"] if populated_only else None
     config_nodes = []
     dropped = 0
     seen_labels = set()
@@ -68,7 +71,7 @@ def build_filter_config(graph, max_nodes, max_options, populated_only):
         if max_options and _controlled_list_size(list_id) > max_options:
             dropped += 1
             continue
-        if populated_only and not _node_is_populated(graph, node):
+        if populated_only and not _node_is_populated(graph, node, used_nodes):
             dropped += 1
             continue
         seen_labels.add(label)

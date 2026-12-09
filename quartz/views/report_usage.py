@@ -8,7 +8,7 @@ from arches.app.utils.permission_backend import (
     user_can_read_resource,
 )
 from arches.app.utils.response import JSONResponse
-from quartz.utils.report_usage import cached_graph_usage, resource_usage
+from quartz.utils.report_usage import resource_usage, stored_graph_usage
 
 
 class ReportUsageView(View):
@@ -20,10 +20,15 @@ class ReportUsageView(View):
         except ResourceInstance.DoesNotExist:
             raise Http404
 
-        graph_used = cached_graph_usage(resource.graph_id)
+        graph_node_ids, generated_at = stored_graph_usage(resource.graph_id)
         own_used = resource_usage(resourceid)
-        node_ids = set(graph_used["nodes"]) | set(own_used["nodes"])
-        nodegroup_ids = set(graph_used["nodegroups"]) | set(own_used["nodegroups"])
+        node_ids = graph_node_ids | set(own_used["nodes"])
+        nodegroup_ids = set(own_used["nodegroups"])
+        nodegroup_ids |= {
+            str(node.nodegroup_id)
+            for node in Node.objects.filter(nodeid__in=graph_node_ids)
+            if node.nodegroup_id
+        }
 
         parents = NodeGroup.objects.in_bulk(nodegroup_ids)
         while True:
@@ -45,6 +50,7 @@ class ReportUsageView(View):
         return JSONResponse(
             {
                 "graphid": str(resource.graph_id),
+                "generated_at": generated_at.isoformat() if generated_at else None,
                 "nodegroups": sorted(nodegroup_ids),
                 "cards": sorted({str(card.name) for card in cards}),
                 "nodes": [{"alias": node.alias, "name": str(node.name)} for node in nodes],

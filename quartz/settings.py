@@ -489,12 +489,6 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "user_permission_cache",
     },
-    "report_usage": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "user_permission_cache",
-        "KEY_PREFIX": "report_usage",
-        "TIMEOUT": 21600,
-    },
 }
 
 # Hide nodes and cards in a report that have no data

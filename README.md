@@ -142,10 +142,21 @@ Flags:
 Duplicate labels are collapsed to one filter (the data model reuses node names
 like "Association Type" across nodegroups).
 
+### `setup_report_usage`
+Scans every tile of each resource graph and stores which nodes hold data
+(`ReportNodeUsage`). The report-usage endpoint reads this stored list (plus the
+open resource's own nodes) to hide empty nodes, so it never scans the graph per
+request. Until it has run for a graph, the endpoint returns `generated_at: null`
+and the report shows everything.
+
+It is slow on large graphs (about a minute for Heritage Item on staging) and is
+re-run when data changes. `--graph <slug|name>` limits it to one graph.
+
 Typical run:
 
     python manage.py setup_search_report_configs --overwrite
     python manage.py setup_search_filter_configs --overwrite --populated-only
+    python manage.py setup_report_usage
 
 
 

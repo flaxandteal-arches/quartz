@@ -8,8 +8,7 @@ from http import HTTPStatus
 from unittest import mock
 
 from django.contrib.auth.models import User
-from django.core.cache import caches
-from django.test import override_settings
+from django.core.management import call_command
 from django.test.utils import captured_stdout
 from django.urls import reverse
 
@@ -27,14 +26,6 @@ DO_GRAPH_ID = "a535a235-8481-11ea-a6b9-f875a44e0e11"
 EMPTY_I18N = {"en": {"value": "", "direction": "ltr"}}
 FILLED_I18N = {"en": {"value": "Hall", "direction": "ltr"}}
 
-CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"},
-    "user_permission": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"},
-    "report_usage": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
-}
-
-
-@override_settings(CACHES=CACHES)
 class ReportUsageTests(ArchesTestCase):
     @classmethod
     def setUpTestData(cls):
@@ -81,7 +72,6 @@ class ReportUsageTests(ArchesTestCase):
         )
 
     def setUp(self):
-        caches["report_usage"].clear()
         self.client.force_login(self.superuser)
 
     def get(self, resource=None):
@@ -90,7 +80,12 @@ class ReportUsageTests(ArchesTestCase):
     def aliases(self, response):
         return {node["alias"] for node in response.json()["nodes"]}
 
+    def generate(self):
+        with captured_stdout():
+            call_command("setup_report_usage")
+
     def test_lists_only_nodes_with_a_non_empty_value(self):
+        self.generate()
         response = self.get()
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(
@@ -98,22 +93,56 @@ class ReportUsageTests(ArchesTestCase):
         )
         body = response.json()
         self.assertEqual(body["graphid"], DO_GRAPH_ID)
+        self.assertTrue(body["generated_at"])
         self.assertIn(str(self.nodegroup.pk), body["nodegroups"])
         self.assertTrue(body["cards"])
 
-    def test_node_filled_only_on_this_resource_shows_despite_primed_cache(self):
-        self.get()
-        self.tile(self.resource, {str(self.own_only.nodeid): "mine"})
-        self.assertIn(self.own_only.alias, self.aliases(self.get()))
-        self.assertNotIn(self.own_only.alias, self.aliases(self.get(self.other)))
+    def test_command_stores_used_nodes_and_respects_graph_filter(self):
+        with captured_stdout():
+            call_command("setup_report_usage", graph="no such graph")
+        self.assertFalse(report_usage.ReportNodeUsage.objects.exists())
+        with captured_stdout():
+            call_command("setup_report_usage", graph="Digital Object")
+        row = report_usage.ReportNodeUsage.objects.get(pk=DO_GRAPH_ID)
+        self.assertEqual(
+            set(row.nodeids), {str(self.filled.nodeid), str(self.i18n_filled.nodeid)}
+        )
 
-    def test_graph_query_runs_once_across_calls(self):
-        with mock.patch.object(
-            report_usage, "graph_usage", wraps=report_usage.graph_usage
-        ) as graph_usage:
-            self.get()
-            self.get()
-        self.assertEqual(graph_usage.call_count, 1)
+    def test_before_generation_returns_only_own_nodes_and_null_date(self):
+        self.tile(self.resource, {str(self.own_only.nodeid): "mine"})
+        body = self.get().json()
+        self.assertIsNone(body["generated_at"])
+        self.assertEqual({n["alias"] for n in body["nodes"]}, {self.own_only.alias})
+
+    def test_view_reads_the_stored_list_not_a_live_scan(self):
+        self.generate()
+        later = models.ResourceInstance.objects.create(graph_id=DO_GRAPH_ID)
+        self.tile(later, {str(self.own_only.nodeid): "added after setup"})
+        self.assertNotIn(self.own_only.alias, self.aliases(self.get()))
+        self.assertIn(self.own_only.alias, self.aliases(self.get(later)))
+
+    def test_blank_shapes_are_unused(self):
+        def i18n(*values):
+            return {lang: {"value": v, "direction": "ltr"} for lang, v in zip(("en", "fr"), values)}
+
+        blank = [
+            "  ", [""], [None], [{}], i18n("  "), i18n(None), i18n("", " "),
+            [i18n("")], {"en": ""}, {"url": "", "url_label": ""},
+        ]
+        used = [
+            i18n("", "oui"), {"url": "http://x", "url_label": ""}, 0, False,
+            [{"uri": "http://x/1", "labels": [{"value": ""}]}],
+        ]
+        nodes = list(
+            models.Node.objects.filter(graph_id=DO_GRAPH_ID, nodegroup__isnull=False)
+            .order_by("nodeid")[7 : 7 + len(blank) + len(used)]
+        )
+        resource = models.ResourceInstance.objects.create(graph_id=DO_GRAPH_ID)
+        self.tile(resource, {str(n.nodeid): v for n, v in zip(nodes, blank + used)})
+        self.assertEqual(
+            set(report_usage.resource_usage(resource.pk)["nodes"]),
+            {str(n.nodeid) for n in nodes[len(blank):]},
+        )
 
     def test_unreadable_resource_is_403(self):
         with mock.patch(
@@ -122,6 +151,7 @@ class ReportUsageTests(ArchesTestCase):
             self.assertEqual(self.get().status_code, HTTPStatus.FORBIDDEN)
 
     def test_unreadable_nodegroup_is_left_out(self):
+        self.generate()
         with mock.patch(
             "quartz.views.report_usage.get_nodegroups_by_perm", return_value=[]
         ):
