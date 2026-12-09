@@ -6,7 +6,7 @@
 
 <!-- ko ifnot: hideNames() -->
 <div data-bind="visible: !!dataConfig.name" class="aher-report-section">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.names)}, onReportSectionToggleAria: visible.names, sectionName: '{% trans "Names" %}'" class="fa toggle"></i> {% trans "Names" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.names)}, onReportSectionToggleAria: visible.names, sectionName: $data.cards?.name?.model.name() || '{% trans "Names" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.name?.model.name() || '{% trans "Names" %}'"></span></h2>
     <span data-bind="if: cards.name && (!names().length || cards.name.cardinality == 'n')">
         <a href="#" class="aher-report-a" data-bind="click: function(){add(cards.name)}"><i class="fa fa-mail-reply"></i> {% trans "Add Name" %}</a>
     </span>

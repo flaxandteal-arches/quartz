@@ -208,7 +208,7 @@ export default ko.components.register("views/components/reports/scenes/name", {
             self.parentData = ko.observable({
                 sections: [
                     {
-                        title: "Relationships",
+                        title: self.cards?.parent?.model.name() || "Relationships",
                         tileid: self.getTileId(
                             self.getRawNodeValue(
                                 params.data(),

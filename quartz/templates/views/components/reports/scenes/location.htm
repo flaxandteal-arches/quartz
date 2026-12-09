@@ -5,7 +5,7 @@
 {% block body %}
 <!-- Geometry/Map -->
 <div class="aher-report-section" data-bind="if: !!dataConfig.geometry">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.coordinates)}, onReportSectionToggleAria: visible.coordinates, sectionName: '{% trans "Geospatial Coordinates" %}'" class="fa toggle"></i> {% trans "Geospatial Coordinates" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.coordinates)}, onReportSectionToggleAria: visible.coordinates, sectionName: '{% trans "Geometry" %}'" class="fa toggle"></i> {% trans "Geometry" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.locationGeometry && !coordinateData || locationRoot, click: function(){addNewTile(cards.locationGeometry || locationRoot)}}">
         <i class="fa fa-mail-reply"></i> {% trans "Add Geometry" %}
     </a>
@@ -299,7 +299,7 @@
 
 <!-- Admin Areas -->
 <div class="aher-report-section" data-bind="if: !!dataConfig.administrativeAreas">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.administrativeAreas)}, onReportSectionToggleAria: visible.administrativeAreas, sectionName: '{% trans "Administrative Areas" %}'" class="fa toggle"></i> {% trans "Administrative Areas" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.administrativeAreas)}, onReportSectionToggleAria: visible.administrativeAreas, sectionName: '{% trans "Localities/Administrative Areas" %}'" class="fa toggle"></i> {% trans "Localities/Administrative Areas" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.administrativeAreas || locationRoot, click: function(){addNewTile(cards.administrativeAreas || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Area" %}</a>
 
     <!-- Collapsible content -->
@@ -399,7 +399,7 @@
 
 <!-- Lot on Plan -->
 <div class="aher-report-section" data-bind="if: !!dataConfig.lotOnPlan">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.lotOnPlan)}, onReportSectionToggleAria: visible.lotOnPlan, sectionName: '{% trans "Lot on Plan" %}'" class="fa toggle"></i> {% trans "Lot on Plan" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.lotOnPlan)}, onReportSectionToggleAria: visible.lotOnPlan, sectionName: '{% trans "Lot-on-Plan" %}'" class="fa toggle"></i> {% trans "Lot-on-Plan" %}</h2>
 
     <!-- Collapsible content -->
     <div data-bind="visible: visible.lotOnPlan" class="aher-report-collapsible-container pad-lft">

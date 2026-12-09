@@ -21,12 +21,11 @@ export default ko.components.register("monument-report", {
 
         Object.assign(self, reportUtils);
         self.sections = [
-            { id: "name", title: "Names and Identifiers" },
-            { id: "description", title: "Descriptions and Citations" },
-            { id: "classifications", title: "Classifications and Dating" },
+            { id: "name", title: "Heritage Place Names" },
+            { id: "description", title: "Descriptions" },
+            { id: "classifications", title: "Heritage Place Metatype" },
             { id: "location", title: "Location Data" },
-            { id: "protection", title: "Designation and Protection Status" },
-            { id: "assessments", title: "Assessments" },
+            { id: "protection", title: "Designation and Protection Assignment" },
             { id: "images", title: "Images" },
             { id: "people", title: "Associated People and Organizations" },
             { id: "resources", title: "Associated Resources" },
@@ -77,7 +76,6 @@ export default ko.components.register("monument-report", {
         self.descriptionCards = {};
         self.classificationCards = {};
         self.scientificDateCards = {};
-        self.assessmentCards = {};
         self.imagesCards = {};
         self.locationCards = {};
         self.protectionCards = {};
@@ -107,20 +105,15 @@ export default ko.components.register("monument-report", {
             };
 
             self.classificationCards = {
-                production: self.cards?.["construction phases"],
+                production: self.cards?.["heritage place metatype"],
                 components: self.cards?.["components"],
-                usePhase: self.cards?.["use phase"],
+                usePhase: self.cards?.["state theme"],
                 recordType: self.cards?.["record type"],
                 heritagePlaceMetatype: self.cards?.["heritage place metatype"],
             };
 
-            self.assessmentCards = {
-                scientificDate: self.cards?.["scientific date assignment"],
-                auditMetadata: self.cards?.["audit metadata"],
-            };
-
             self.imagesCards = {
-                images: self.cards?.["photographs"],
+                images: self.cards?.["images"],
             };
 
             self.peopleCards = {

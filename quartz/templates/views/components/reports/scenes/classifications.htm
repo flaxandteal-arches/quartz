@@ -694,7 +694,7 @@
 
 <!-- State Theme -->
 <div class="aher-report-section" data-bind="visible: !!dataConfig.usePhase">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.stateTheme)}, onReportSectionToggleAria: visible.stateTheme, sectionName: '{% trans "State Theme" %}'" class="fa toggle"></i> {% trans "State Theme" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.stateTheme)}, onReportSectionToggleAria: visible.stateTheme, sectionName: $data.cards?.usePhase?.model.name() || '{% trans "State Theme" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.usePhase?.model.name() || '{% trans "State Theme" %}'"></span></h2>
 
     <!-- Collapsible content -->
     <div data-bind="visible: visible.stateTheme" class="aher-report-collapsible-container pad-lft">

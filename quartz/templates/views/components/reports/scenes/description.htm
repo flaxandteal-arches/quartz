@@ -55,7 +55,7 @@
 </div>
 
 <div class="aher-report-section" data-bind="visible: !!dataConfig.citation">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.citation)}, onReportSectionToggleAria: visible.citation, sectionName: '{% trans "Citations" %}'" class="fa toggle"></i> {% trans "Citations" %}</h2>
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.citation)}, onReportSectionToggleAria: visible.citation, sectionName: $data.cards?.citation?.model.name() || '{% trans "Citations" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.citation?.model.name() || '{% trans "Citations" %}'"></span></h2>
     <span data-bind="if: cards.citation && (!citations() || cards.citation.cardinality == 'n')">
         <a class="aher-report-a" data-bind="click: function(){add(cards.citation)}"><i class="fa fa-mail-reply"></i> {% trans "Add Citation" %}</a>
     </span>
