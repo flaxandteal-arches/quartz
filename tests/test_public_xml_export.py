@@ -274,6 +274,31 @@ class CollectAndBuildTests(SimpleTestCase):
         ]
         self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "<p>A</p>")])
 
+    def test_multiple_descriptions_are_joined_with_a_space(self):
+        tiles = [
+            tile(
+                "g-desc", {"n-desc": text("First."), "n-desc-type": ref("Description")}
+            ),
+            tile(
+                "g-desc", {"n-desc": text("Second."), "n-desc-type": ref("Description")}
+            ),
+            tile("g-desc", {"n-desc": text("Old."), "n-desc-type": ref("History")}),
+            tile("g-desc", {"n-desc": text("Older."), "n-desc-type": ref("History")}),
+        ]
+        place = collect_place(tiles, NODES)
+        self.assertEqual(place["description"], "First. Second.")
+        self.assertEqual(place["history"], "Old. Older.")
+
+    def test_multiple_statements_for_one_criterion_are_joined_with_a_space(self):
+        tiles = [
+            tile(
+                "g-desig", {"n-status": ref("Entered"), "n-crit": ref("A")}, tileid="t"
+            ),
+            tile("g-sos", {"n-sos": text("One.")}, parent="t"),
+            tile("g-sos", {"n-sos": text("Two.")}, parent="t"),
+        ]
+        self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "One. Two.")])
+
     def test_address_falls_back_to_full_address_and_locality(self):
         tiles = [
             tile("g-addr", {"n-full": text("1 Main St"), "n-locality": text("TOWN")})

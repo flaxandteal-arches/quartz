@@ -318,14 +318,16 @@ def collect_place(tiles, nodes, language="en"):
     criteria = []
     for designation in entered:
         for label in designation["criteria"]:
-            criteria.append((label, "".join(statements.get(designation["tileid"], []))))
+            criteria.append(
+                (label, " ".join(statements.get(designation["tileid"], [])))
+            )
 
     return {
         "register_id": register_id,
         "name": name,
         "alternate_names": alternates,
-        "description": "".join(description_parts[DESCRIPTION_TYPE]) or None,
-        "history": "".join(description_parts[HISTORY_TYPE]) or None,
+        "description": " ".join(description_parts[DESCRIPTION_TYPE]) or None,
+        "history": " ".join(description_parts[HISTORY_TYPE]) or None,
         "street_address": street_addresses[0] if street_addresses else None,
         "suburbs": _dedupe(suburbs),
         "lgas": _dedupe(lgas),
