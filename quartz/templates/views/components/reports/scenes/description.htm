@@ -23,9 +23,9 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Content" %}</th>
-                                <th>{% trans "Type" %}</th>
-                                <th>{% trans "Language" %}</th>
+                                <th data-node="description">{% trans "Content" %}</th>
+                                <th data-node="description_type">{% trans "Type" %}</th>
+                                <th data-node="description_language">{% trans "Language" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -74,10 +74,10 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Source" %}</th>
-                                <th>{% trans "Source Number" %}</th>
-                                <th class="none">{% trans "Pages" %}</th>
-                                <th class="none">{% trans "Figures" %}</th>
+                                <th data-node="bibliographic_source_citation">{% trans "Source" %}</th>
+                                <th data-node="source_number_value">{% trans "Source Number" %}</th>
+                                <th data-node="page_s_" class="none">{% trans "Pages" %}</th>
+                                <th data-node="figs_" class="none">{% trans "Figures" %}</th>
                                 <th class="none">{% trans "Plates" %}</th>
                                 <th class="none">{% trans "Comment" %}</th>
                                 <th class="aher-table-control all"></th>

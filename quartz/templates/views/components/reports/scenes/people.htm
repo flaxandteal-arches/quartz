@@ -29,13 +29,13 @@
                     <table id="associated-people-and-organisation-table" class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Associated Person or Organisation" %}</th>
-                                <th>{% trans "Association Type" %}</th>
-                                <th>{% trans "Role Type" %}</th>
-                                <th>{% trans "Association Start Date" %}</th>
-                                <th>{% trans "Association End Date" %}</th>
-                                <th class="none">{% trans "Display Date" %}</th>
-                                <th class="none">{% trans "Date Qualifier" %}</th>
+                                <th data-node="actor">{% trans "Associated Person or Organisation" %}</th>
+                                <th data-node="association_type_n2">{% trans "Association Type" %}</th>
+                                <th data-node="role_type">{% trans "Role Type" %}</th>
+                                <th data-node="associated_actor_start_date">{% trans "Association Start Date" %}</th>
+                                <th data-node="associated_actor_end_date">{% trans "Association End Date" %}</th>
+                                <th data-node="associated_actor_display_date" class="none">{% trans "Display Date" %}</th>
+                                <th data-node="associated_actor_date_qualifier" class="none">{% trans "Date Qualifier" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: { data: people, dataTableOptions: peopleTableConfig}">

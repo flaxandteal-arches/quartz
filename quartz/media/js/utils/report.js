@@ -125,6 +125,14 @@ const removeTileFromResourceTree = (resourceObj, tileid) => {
     return resourceObj;
 };
 
+const NO_DATA = "No data for this resource";
+
+const isEmptyValue = (value) =>
+    !value ||
+    (Array.isArray(value) && value.length === 0) ||
+    (Array.isArray(value?.instance_details) && value.instance_details.length === 0) ||
+    (typeof value === "string" && isEmptyCell(value));
+
 const usedCards = ko.observable(null);
 const usedNodes = ko.observable(null);
 
@@ -136,6 +144,19 @@ export default {
     cardUsed: (name) => {
         const used = usedCards();
         return !used || used.has(name.toLowerCase());
+    },
+
+    // Drops key/value entries whose node no resource uses and labels the rest that are empty here;
+    // reads usedNodes, so call inside a computed.
+    usedEntries: (entries) => {
+        const used = usedNodes();
+        return entries
+            .filter((entry) => !used || !entry.node || used.has(entry.node))
+            .map((entry) =>
+                isEmptyValue(entry.value)
+                    ? { ...entry, type: "kv", value: NO_DATA }
+                    : entry
+            );
     },
 
     loadUsedCards: async (resourceid) => {
@@ -174,7 +195,11 @@ export default {
                     $.fn.dataTable.Responsive.renderer.listHidden()(
                         api,
                         rowIdx,
-                        columns.filter((col) => !isEmptyCell(col.data))
+                        columns.filter((col) => {
+                            const alias = api.column(col.columnIndex).header()?.dataset.node;
+                            const used = usedNodes();
+                            return alias && used ? used.has(alias) : !isEmptyCell(col.data);
+                        })
                     ),
             },
         },
@@ -189,13 +214,27 @@ export default {
             },
         ],
         initComplete: function () {
-            this.api()
-                .columns(":not(.aher-table-control)")
-                .every(function () {
-                    if (this.data().toArray().every((cell) => isEmptyCell(cell))) {
+            const api = this.api();
+            const hiddenByUs = new Set();
+            const applyColumnVisibility = () => {
+                const used = usedNodes();
+                api.columns(":not(.aher-table-control)").every(function () {
+                    const alias = this.header()?.dataset.node;
+                    const hide =
+                        alias && used
+                            ? !used.has(alias)
+                            : this.data().toArray().every((cell) => isEmptyCell(cell));
+                    if (hide) {
                         this.visible(false);
+                        hiddenByUs.add(this.index());
+                    } else if (hiddenByUs.delete(this.index())) {
+                        this.visible(true);
                     }
                 });
+            };
+            applyColumnVisibility();
+            const subscription = usedNodes.subscribe(applyColumnVisibility);
+            api.on("destroy", () => subscription.dispose());
         },
     },
 

@@ -45,19 +45,19 @@
                         <table class="table table-striped designation" cellspacing="0" width="100%">
                             <thead>
                                 <tr class="aher-table-header">
-                                    <th>{% trans "Designation Name" %}</th>
-                                    <th>{% trans "Designation Name Use Type" %}</th>
-                                    <th>{% trans "Protection Type" %}</th>
-                                    <th class="min-medium">{% trans "Start Date" %}</th>
-                                    <th class="min-medium">{% trans "End Date" %}</th>
-                                    <th>{% trans "Grade" %}</th>
-                                    <th>{% trans "Risk" %}</th>
-                                    <th class="none">{% trans "Amendment Date" %}</th>
-                                    <th class="none">{% trans "Display Date" %}</th>
-                                    <th class="none">{% trans "Reference" %}</th>
-                                    <th class="none">{% trans "Local Heritage List Criteria Type" %}</th>
-                                    <th class="none">{% trans "Digital File(s)" %}</th>
-                                    <th class="none">{% trans "Description" %}</th>
+                                    <th data-node="designation_name">{% trans "Designation Name" %}</th>
+                                    <th data-node="designation_name_use_type">{% trans "Designation Name Use Type" %}</th>
+                                    <th data-node="designation_or_protection_type">{% trans "Protection Type" %}</th>
+                                    <th data-node="designation_start_date" class="min-medium">{% trans "Start Date" %}</th>
+                                    <th data-node="designation_end_date" class="min-medium">{% trans "End Date" %}</th>
+                                    <th data-node="grade">{% trans "Grade" %}</th>
+                                    <th data-node="risk_status">{% trans "Risk" %}</th>
+                                    <th data-node="designation_amendment_date" class="none">{% trans "Amendment Date" %}</th>
+                                    <th data-node="display_date" class="none">{% trans "Display Date" %}</th>
+                                    <th data-node="reference_url" class="none">{% trans "Reference" %}</th>
+                                    <th data-node="local_heritage_list_criteria_type" class="none">{% trans "Local Heritage List Criteria Type" %}</th>
+                                    <th data-node="digital_file_s_" class="none">{% trans "Digital File(s)" %}</th>
+                                    <th data-node="designation_description" class="none">{% trans "Description" %}</th>
                                     <th class="aher-table-control all"></th>
                                 </tr>
                             </thead>
@@ -130,13 +130,13 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Status" %}</th>
-                                <th>{% trans "Ownership" %}</th>
-                                <th>{% trans "Start Date" %}</th>
-                                <th>{% trans "End Date" %}</th>
-                                <th>{% trans "SHINE Form" %}</th>
-                                <th class="none">{% trans "SHINE Significance" %}</th>
-                                <th class="none">{% trans "Reference" %}</th>
+                                <th data-node="area_status">{% trans "Status" %}</th>
+                                <th data-node="ownership">{% trans "Ownership" %}</th>
+                                <th data-node="area_status_start_date">{% trans "Start Date" %}</th>
+                                <th data-node="area_status_end_date">{% trans "End Date" %}</th>
+                                <th data-node="shine_form">{% trans "SHINE Form" %}</th>
+                                <th data-node="shine_significance" class="none">{% trans "SHINE Significance" %}</th>
+                                <th data-node="area_reference_value" class="none">{% trans "Reference" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -190,12 +190,12 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Land Use" %}</th>
-                                <th>{% trans "Start Date" %}</th>
-                                <th>{% trans "End Date" %}</th>
-                                <th class="none">{% trans "Sub-soil" %}</th>
-                                <th class="none">{% trans "Geology" %}</th>
-                                <th class="none">{% trans "Reference" %}</th>
+                                <th data-node="land_use_classification">{% trans "Land Use" %}</th>
+                                <th data-node="land_use_assessment_start_date">{% trans "Start Date" %}</th>
+                                <th data-node="land_use_assessment_end_date">{% trans "End Date" %}</th>
+                                <th data-node="sub_soil" class="none">{% trans "Sub-soil" %}</th>
+                                <th data-node="geology" class="none">{% trans "Geology" %}</th>
+                                <th data-node="land_use_notes_value" class="none">{% trans "Reference" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>

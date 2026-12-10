@@ -192,21 +192,21 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Street Number" %}</th>
-                                <th>{% trans "Street" %}</th>
-                                <th>{% trans "Locality" %}</th>
-                                <th>{% trans "Suburb" %}</th>
-                                <th>{% trans "LGA" %}</th>
-                                <th>{% trans "Town/City" %}</th>
-                                <th>{% trans "Postcode" %}</th>
-                                <th class="none"> {% trans "Status" %}</th>
-                                <th class="none">{% trans "Building Name" %}</th>
-                                <th class="none">{% trans "Building Number" %}</th>
-                                <th class="none">{% trans "Build No. Sub-street" %}</th>
-                                <th class="none">{% trans "Sub-street" %}</th>
-                                <th class="none">{% trans "County" %}</th>
-                                <th class="none">{% trans "Full Address" %}</th>
-                                <th class="none">{% trans "Currency" %}</th>
+                                <th data-node="building_number_value">{% trans "Street Number" %}</th>
+                                <th data-node="street_value">{% trans "Street" %}</th>
+                                <th data-node="locality_value">{% trans "Locality" %}</th>
+                                <th data-node="suburbs">{% trans "Suburb" %}</th>
+                                <th data-node="lga">{% trans "LGA" %}</th>
+                                <th data-node="town_or_city_value">{% trans "Town/City" %}</th>
+                                <th data-node="postcode_value">{% trans "Postcode" %}</th>
+                                <th data-node="address_status" class="none"> {% trans "Status" %}</th>
+                                <th data-node="building_name_value" class="none">{% trans "Building Name" %}</th>
+                                <th data-node="building_number_value" class="none">{% trans "Building Number" %}</th>
+                                <th data-node="building_number_sub_street_value" class="none">{% trans "Build No. Sub-street" %}</th>
+                                <th data-node="sub_street_value" class="none">{% trans "Sub-street" %}</th>
+                                <th data-node="county_value" class="none">{% trans "County" %}</th>
+                                <th data-node="full_address" class="none">{% trans "Full Address" %}</th>
+                                <th data-node="address_currency" class="none">{% trans "Currency" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -269,8 +269,8 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Description" %}</th>
-                                <th>{% trans "Type" %}</th>
+                                <th data-node="location_description">{% trans "Description" %}</th>
+                                <th data-node="location_description_type">{% trans "Type" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -318,9 +318,9 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Name" %}</th>
-                                <th>{% trans "Type" %}</th>
-                                <th>{% trans "Currency" %}</th>
+                                <th data-node="area_name">{% trans "Name" %}</th>
+                                <th data-node="area_type">{% trans "Type" %}</th>
+                                <th data-node="area_currency_type">{% trans "Currency" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -370,7 +370,7 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "National Grid Reference" %}</th>
+                                <th data-node="national_grid_reference">{% trans "National Grid Reference" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -417,11 +417,11 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Lot" %}</th>
-                                <th>{% trans "Plan" %}</th>
-                                <th>{% trans "Parcel Type" %}</th>
-                                <th>{% trans "Tenure" %}</th>
-                                <th>{% trans "Ownership" %}</th>
+                                <th data-node="lot">{% trans "Lot" %}</th>
+                                <th data-node="plan">{% trans "Plan" %}</th>
+                                <th data-node="parcel_type">{% trans "Parcel Type" %}</th>
+                                <th data-node="tenure">{% trans "Tenure" %}</th>
+                                <th data-node="ownership_lp">{% trans "Ownership" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: {data: lotOnPlan, dataTableOptions: lotOnPlanTableConfig}">

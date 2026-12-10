@@ -29,9 +29,9 @@
                     <table id="associated-archive-table" class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Archive Holder" %}</th>
-                                <th>{% trans "Title" %}</th>
-                                <th>{% trans "References" %}</th>
+                                <th data-node="archive_holder">{% trans "Archive Holder" %}</th>
+                                <th data-node="archive_object_title">{% trans "Title" %}</th>
+                                <th data-node="archive_object_reference">{% trans "References" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: { data: archive, dataTableOptions: archiveHolderTableConfig}">

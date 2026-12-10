@@ -12,7 +12,7 @@
 <div data-bind="visible: (!$data.cardUsed || $data.cardUsed('record type')) && !!dataConfig.recordType, component: {
     name: 'views/components/reports/scenes/default',
     params: {
-        data: recordTypeData,
+        data: recordTypeData(),
     }
 }"></div>
 <div data-bind="visible: !!dataConfig.archaeologyStatus, component: {
@@ -140,21 +140,21 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Type" %}</th>
-                                <th>{% trans "Period" %}</th>
-                                <th>{% trans "Start Date" %}</th>
-                                <th>{% trans "End Date" %}</th>
-                                <th>{% trans "Method" %}</th>
+                                <th data-node="monument_type">{% trans "Type" %}</th>
+                                <th data-node="cultural_period">{% trans "Period" %}</th>
+                                <th data-node="construction_phase_start_date">{% trans "Start Date" %}</th>
+                                <th data-node="construction_phase_end_date">{% trans "End Date" %}</th>
+                                <th data-node="construction_method">{% trans "Method" %}</th>
                                 <th>{% trans "Phase" %}</th>
-                                <th class="none">{% trans "Date Qualifier" %}</th>
-                                <th class="none">{% trans "Display Date" %}</th>
-                                <th class="none">{% trans "Date Confidence" %}</th>
-                                <th class="none">{% trans "Phase Evidence" %}</th>
-                                <th class="none">{% trans "Interpretation Confidence" %}</th>
-                                <th class="none">{% trans "Construction Material" %}</th>
-                                <th class="none">{% trans "Covering Material" %}</th>
-                                <th class="none">{% trans "Construction Technique" %}</th>
-                                <th class="none">{% trans "Phase Description" %}</th>
+                                <th data-node="construction_phase_date_qualifier" class="none">{% trans "Date Qualifier" %}</th>
+                                <th data-node="construction_phase_display_date" class="none">{% trans "Display Date" %}</th>
+                                <th data-node="confidence_of_dating" class="none">{% trans "Date Confidence" %}</th>
+                                <th data-node="construction_phase_evidence_type" class="none">{% trans "Phase Evidence" %}</th>
+                                <th data-node="phase_certainty" class="none">{% trans "Interpretation Confidence" %}</th>
+                                <th data-node="main_construction_material" class="none">{% trans "Construction Material" %}</th>
+                                <th data-node="covering_material" class="none">{% trans "Covering Material" %}</th>
+                                <th data-node="construction_technique" class="none">{% trans "Construction Technique" %}</th>
+                                <th data-node="phase_description" class="none">{% trans "Phase Description" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -218,23 +218,23 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Heritage Item Type" %}</th>
-                                <th>{% trans "Heritage Place Metatype" %}</th>
-                                <th>{% trans "Style" %}</th>
-                                <th>{% trans "Historical Period" %}</th>
-                                <th>{% trans "Cultural Period" %}</th>
-                                <th class="none">{% trans "Construction Phase Start Date" %}</th>
-                                <th class="none">{% trans "Construction Phase End Date" %}</th>
-                                <th class="none">{% trans "Construction Phase Date Qualifier" %}</th>
-                                <th class="none">{% trans "Construction Phase Display Date" %}</th>
-                                <th class="none">{% trans "Confidence of Dating" %}</th>
-                                <th class="none">{% trans "Phase Description" %}</th>
-                                <th class="none">{% trans "Construction Phase Evidence Type" %}</th>
-                                <th class="none">{% trans "Confidence of Interpretation" %}</th>
-                                <th class="none">{% trans "Main Construction Material" %}</th>
-                                <th class="none">{% trans "Covering Material" %}</th>
-                                <th class="none">{% trans "Construction Method" %}</th>
-                                <th class="none">{% trans "Construction Technique" %}</th>
+                                <th data-node="monument_type">{% trans "Heritage Item Type" %}</th>
+                                <th data-node="monument_metatype">{% trans "Heritage Place Metatype" %}</th>
+                                <th data-node="style">{% trans "Style" %}</th>
+                                <th data-node="construction_phase_type">{% trans "Historical Period" %}</th>
+                                <th data-node="cultural_period">{% trans "Cultural Period" %}</th>
+                                <th data-node="construction_phase_start_date" class="none">{% trans "Construction Phase Start Date" %}</th>
+                                <th data-node="construction_phase_end_date" class="none">{% trans "Construction Phase End Date" %}</th>
+                                <th data-node="construction_phase_date_qualifier" class="none">{% trans "Construction Phase Date Qualifier" %}</th>
+                                <th data-node="construction_phase_display_date" class="none">{% trans "Construction Phase Display Date" %}</th>
+                                <th data-node="confidence_of_dating" class="none">{% trans "Confidence of Dating" %}</th>
+                                <th data-node="phase_description" class="none">{% trans "Phase Description" %}</th>
+                                <th data-node="construction_phase_evidence_type" class="none">{% trans "Construction Phase Evidence Type" %}</th>
+                                <th data-node="phase_certainty" class="none">{% trans "Confidence of Interpretation" %}</th>
+                                <th data-node="main_construction_material" class="none">{% trans "Main Construction Material" %}</th>
+                                <th data-node="covering_material" class="none">{% trans "Covering Material" %}</th>
+                                <th data-node="construction_method" class="none">{% trans "Construction Method" %}</th>
+                                <th data-node="construction_technique" class="none">{% trans "Construction Technique" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -588,11 +588,11 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Construction Phase" %}</th>
-                                <th>{% trans "Component" %}</th>
-                                <th>{% trans "Technique" %}</th>
-                                <th>{% trans "Material" %}</th>
-                                <th class="medium">{% trans "Evidence" %}</th>
+                                <th data-node="associated_monument_construction_phase">{% trans "Construction Phase" %}</th>
+                                <th data-node="component_type">{% trans "Component" %}</th>
+                                <th data-node="construction_technique_n1">{% trans "Technique" %}</th>
+                                <th data-node="component_material">{% trans "Material" %}</th>
+                                <th data-node="component_evidence_type" class="medium">{% trans "Evidence" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -650,14 +650,14 @@
                         <thead>
                             <tr class="aher-table-header">
                                 <th>{% trans "Type" %}</th>
-                                <th>{% trans "Period" %}</th>
-                                <th>{% trans "Start Date" %}</th>
-                                <th>{% trans "End Date" %}</th>
-                                <th class="none">{% trans "Date Qualifier" %}</th>
-                                <th class="none">{% trans "Display Date" %}</th>
-                                <th class="none">{% trans "Use Evidence" %}</th>
-                                <th class="none">{% trans "Description Type" %}</th>
-                                <th class="none">{% trans "Description" %}</th>
+                                <th data-node="use_phase_period">{% trans "Period" %}</th>
+                                <th data-node="use_phase_start_date">{% trans "Start Date" %}</th>
+                                <th data-node="use_phase_end_date">{% trans "End Date" %}</th>
+                                <th data-node="use_phase_date_qualifier" class="none">{% trans "Date Qualifier" %}</th>
+                                <th data-node="use_phase_display_date" class="none">{% trans "Display Date" %}</th>
+                                <th data-node="use_phase_evidence_type" class="none">{% trans "Use Evidence" %}</th>
+                                <th data-node="use_phase_description_type" class="none">{% trans "Description Type" %}</th>
+                                <th data-node="use_phase_description" class="none">{% trans "Description" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -711,14 +711,14 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Period" %}</th>
-                                <th>{% trans "Start Date" %}</th>
-                                <th>{% trans "End Date" %}</th>
-                                <th>{% trans "State Theme" %}</th>
-                                <th class="none">{% trans "Display Date" %}</th>
-                                <th class="none">{% trans "Date Qualifier" %}</th>
-                                <th class="none">{% trans "Evidence Type" %}</th>
-                                <th class="none">{% trans "Description" %}</th>
+                                <th data-node="use_phase_period">{% trans "Period" %}</th>
+                                <th data-node="use_phase_start_date">{% trans "Start Date" %}</th>
+                                <th data-node="use_phase_end_date">{% trans "End Date" %}</th>
+                                <th data-node="functional_type">{% trans "State Theme" %}</th>
+                                <th data-node="use_phase_display_date" class="none">{% trans "Display Date" %}</th>
+                                <th data-node="use_phase_date_qualifier" class="none">{% trans "Date Qualifier" %}</th>
+                                <th data-node="use_phase_evidence_type" class="none">{% trans "Evidence Type" %}</th>
+                                <th data-node="use_phase_description" class="none">{% trans "Description" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>

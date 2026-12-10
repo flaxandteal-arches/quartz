@@ -25,9 +25,9 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Name" %}</th>
-                                <th class="min-tabletl">{% trans "Name Use Type" %}</th>
-                                <th>{% trans "Currency" %}</th>
+                                <th data-node="monument_name">{% trans "Name" %}</th>
+                                <th data-node="monument_name_use_type" class="min-tabletl">{% trans "Name Use Type" %}</th>
+                                <th data-node="monument_name_currency">{% trans "Currency" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -77,10 +77,10 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Name" %}</th>
-                                <th class="min-tabletl">{% trans "Source" %}</th>
-                                <th class="none">{% trans "Note" %}</th>
-                                <th>{% trans "URL" %}</th>
+                                <th data-node="external_cross_reference">{% trans "Name" %}</th>
+                                <th data-node="external_cross_reference_source" class="min-tabletl">{% trans "Source" %}</th>
+                                <th data-node="external_cross_reference_description" class="none">{% trans "Note" %}</th>
+                                <th data-node="url">{% trans "URL" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -162,7 +162,7 @@
 <div data-bind="visible: (!$data.cardUsed || $data.cardUsed('parent heritage place or area')) && !!dataConfig.parent, component: {
     name: 'views/components/reports/scenes/default',
     params: {
-        data: parentData
+        data: parentData()
     }
 }"></div>
 
@@ -176,7 +176,7 @@
 <div data-bind="visible: (!$data.cardUsed || $data.cardUsed('versioning')) && !!dataConfig.versioning, component: {
     name: 'views/components/reports/scenes/default',
     params: {
-        data: versioningData,
+        data: versioningData(),
     }
 }"></div>
 
