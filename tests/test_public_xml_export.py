@@ -14,9 +14,14 @@ from types import SimpleNamespace
 from unittest import mock
 from uuid import uuid4
 
+from django.http import HttpResponse, QueryDict
 from django.test import SimpleTestCase
 
-from quartz.views.search_export import NO_PLACES, export_summary
+from quartz.views.search_export import (
+    NO_PLACES,
+    export_summary,
+    get_search_resource_ids,
+)
 from quartz.utils.public_xml_export import (
     CRITERION_DETAILS,
     NAMESPACE,
@@ -470,3 +475,25 @@ class ExportSummaryTests(SimpleTestCase):
 
     def test_nothing_resolved(self):
         self.assertIn("3 not exportable", export_summary(3, NO_PLACES))
+
+
+class SearchResourceIdsTests(SimpleTestCase):
+    def test_search_runs_for_export_without_tiles(self):
+        seen = {}
+        rid = uuid4()
+
+        def search(request):
+            seen.update(request.GET.dict())
+            return HttpResponse(
+                f'{{"results": {{"hits": {{"hits": [{{"_id": "{rid}"}}]}}}}}}'
+            )
+
+        request = SimpleNamespace(GET=QueryDict("tiles=true&format=xml"))
+        with mock.patch(
+            "quartz.views.search_export.reverse", return_value="/search/resources"
+        ), mock.patch(
+            "quartz.views.search_export.resolve", return_value=(search, (), {})
+        ):
+            self.assertEqual(get_search_resource_ids(request), [rid])
+        self.assertNotIn("tiles", seen)
+        self.assertTrue(seen["export"])
