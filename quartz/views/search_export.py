@@ -53,6 +53,9 @@ def get_search_resource_ids(request):
     """
     request.GET = request.GET.copy()
     request.GET["export"] = True
+    # The panel always sends tiles=true; loading every hit's tiles ran
+    # Elasticsearch out of heap on staging, and only the ids are used.
+    request.GET.pop("tiles", None)
 
     path = reverse("search_results")
     prefix = get_script_prefix()
