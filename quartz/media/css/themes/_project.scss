@@ -62,6 +62,13 @@ article.main-search-container .search-footer {
     gap: 6px;
 }
 
+// Matches the box arches.scss gives .btn.btn-labeled.btn-lg::before, which the spinner stands in for.
+.btn.btn-labeled.btn-lg .photo-save-spinner {
+    margin: 0;
+    padding: 10px 16px;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
 .photo-rename-label {
     margin: 0;
     white-space: nowrap;
