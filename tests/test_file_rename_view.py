@@ -204,19 +204,36 @@ class FileRenameTests(ArchesTestCase):
     def test_bad_names_are_refused(self):
         tile, file = self.make_tile()
         old_path = file.path.name
-        for name in [
-            "hall.png",
-            "a b.jpg",
-            "dir/hall.jpg",
-            ".hall.jpg",
-            "",
-            "ha$ll.jpg",
-        ]:
+        for name in ["hall.png", "dir/hall.jpg", "ha$ll.jpg"]:
             with self.subTest(name=name):
                 self.assertEqual(
                     self.rename(file, name).status_code, HTTPStatus.BAD_REQUEST
                 )
         self.assert_unchanged(tile, file, old_path)
+
+    def assert_name_refused(self, name, message):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        response = self.rename(file, name)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertEqual(response.json()["message"], message)
+        self.assert_unchanged(tile, file, old_path)
+
+    def test_space_in_name_says_so(self):
+        self.assert_name_refused(
+            "my photo.jpg", "Spaces can't be used in a file name, use - or _ instead"
+        )
+
+    def test_leading_dot_says_so(self):
+        self.assert_name_refused(".x.jpg", "A file name can't start with a dot")
+
+    def test_other_character_lists_the_allowed_ones(self):
+        self.assert_name_refused(
+            "a*b.jpg", "A file name may only use letters, digits, - _ and ."
+        )
+
+    def test_empty_name_says_so(self):
+        self.assert_name_refused("", "Enter a file name")
 
     def test_legacy_entry_without_file_id_is_refused(self):
         tile, file = self.make_tile(with_entry=False)
