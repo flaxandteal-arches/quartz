@@ -1,6 +1,7 @@
 import os
 import time
 
+from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from django.db import transaction
 from django.db.models import TextField
@@ -49,13 +50,17 @@ def is_shared(tile, node_id, fileid):
     return pending.filter(p__contains=str(fileid)).exists()
 
 
-def is_valid_name(storage, name):
-    return (
-        bool(name)
-        and "/" not in name
-        and not name.startswith(".")
-        and storage.get_valid_name(name) == name
-    )
+def name_error(storage, name):
+    """Why a name is refused, or None if it is fine."""
+    if not name:
+        return _("Enter a file name")
+    if " " in name:
+        return _("Spaces can't be used in a file name, use - or _ instead")
+    if name.startswith("."):
+        return _("A file name can't start with a dot")
+    if "/" in name or storage.get_valid_name(name) != name:
+        return _("A file name may only use letters, digits, - _ and .")
+    return None
 
 
 def copy_blob(storage, old_path, new_path):
@@ -84,8 +89,16 @@ def copy_blob(storage, old_path, new_path):
 
 class FileRenameView(View):
     def post(self, request, fileid):
+        with transaction.atomic():
+            return self.rename(request, fileid)
+
+    def rename(self, request, fileid):
         try:
-            file = models.File.objects.select_related("tile__nodegroup").get(pk=fileid)
+            file = (
+                models.File.objects.select_for_update(of=("self",))
+                .select_related("tile__nodegroup")
+                .get(pk=fileid)
+            )
         except models.File.DoesNotExist:
             raise Http404
         tile = file.tile
@@ -107,18 +120,16 @@ class FileRenameView(View):
         old_path = file.path.name
         requested = JSONDeserializer().deserialize(request.body).get("name", "").strip()
         old_ext = os.path.splitext(old_path)[1]
-        if requested and not os.path.splitext(requested)[1]:
+        if not requested:
+            return error(name_error(storage, requested), 400)
+        if not os.path.splitext(requested)[1]:
             requested += old_ext
         if os.path.splitext(requested)[1].lower() != old_ext.lower():
             return error(_("The file extension must stay %s") % old_ext, 400)
         new_name = requested
-        if not is_valid_name(storage, new_name):
-            return error(
-                _(
-                    "The name must not be empty, contain / or start with a dot, and may only use letters, digits, - _ and ."
-                ),
-                400,
-            )
+        message = name_error(storage, new_name)
+        if message:
+            return error(message, 400)
 
         new_path = os.path.join(settings.UPLOADED_FILES_DIR, new_name)
         if new_path == old_path:
@@ -133,7 +144,16 @@ class FileRenameView(View):
 
         shared = is_shared(tile, node_id, fileid)
 
-        if not copy_blob(storage, old_path, new_path):
+        try:
+            copied = copy_blob(storage, old_path, new_path)
+        except (FileNotFoundError, ResourceNotFoundError):
+            return error(
+                _(
+                    "This file was changed by someone else; reload the page and try again"
+                ),
+                409,
+            )
+        if not copied:
             return error(_("The file could not be copied"), 500)
 
         resource = Resource.objects.get(pk=tile.resourceinstance_id)
@@ -163,10 +183,13 @@ class FileRenameView(View):
             storage.delete(new_path)
             raise
 
-        if not shared:
-            storage.delete(old_path)
-        read_metadata.cache_clear()
-        resource.index()
+        def finish():
+            if not shared:
+                storage.delete(old_path)
+            read_metadata.cache_clear()
+            resource.index()
+
+        transaction.on_commit(finish)
         return JSONResponse(
             {
                 "file_id": str(target.pk),

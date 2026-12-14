@@ -101,11 +101,12 @@ class FileRenameTests(ArchesTestCase):
         return tile, file
 
     def rename(self, file, name):
-        return self.client.post(
-            reverse("file_rename", args=[file.pk]),
-            json.dumps({"name": name}),
-            content_type="application/json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                reverse("file_rename", args=[file.pk]),
+                json.dumps({"name": name}),
+                content_type="application/json",
+            )
 
     def assert_unchanged(self, tile, file, old_path):
         file.refresh_from_db()
@@ -204,19 +205,36 @@ class FileRenameTests(ArchesTestCase):
     def test_bad_names_are_refused(self):
         tile, file = self.make_tile()
         old_path = file.path.name
-        for name in [
-            "hall.png",
-            "a b.jpg",
-            "dir/hall.jpg",
-            ".hall.jpg",
-            "",
-            "ha$ll.jpg",
-        ]:
+        for name in ["hall.png", "dir/hall.jpg", "ha$ll.jpg"]:
             with self.subTest(name=name):
                 self.assertEqual(
                     self.rename(file, name).status_code, HTTPStatus.BAD_REQUEST
                 )
         self.assert_unchanged(tile, file, old_path)
+
+    def assert_name_refused(self, name, message):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        response = self.rename(file, name)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertEqual(response.json()["message"], message)
+        self.assert_unchanged(tile, file, old_path)
+
+    def test_space_in_name_says_so(self):
+        self.assert_name_refused(
+            "my photo.jpg", "Spaces can't be used in a file name, use - or _ instead"
+        )
+
+    def test_leading_dot_says_so(self):
+        self.assert_name_refused(".x.jpg", "A file name can't start with a dot")
+
+    def test_other_character_lists_the_allowed_ones(self):
+        self.assert_name_refused(
+            "a*b.jpg", "A file name may only use letters, digits, - _ and ."
+        )
+
+    def test_empty_name_says_so(self):
+        self.assert_name_refused("", "Enter a file name")
 
     def test_legacy_entry_without_file_id_is_refused(self):
         tile, file = self.make_tile(with_entry=False)
@@ -329,3 +347,51 @@ class FileRenameTests(ArchesTestCase):
         ]
         self.assertEqual(leftovers, [new])
         self.assert_unchanged(tile, file, old_path)
+
+    def test_source_gone_is_409_and_changes_nothing(self):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        file.path.storage.delete(old_path)
+        response = self.rename(file, self.unique("hall"))
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertEqual(
+            response.json()["message"],
+            "This file was changed by someone else; reload the page and try again",
+        )
+        file.refresh_from_db()
+        tile.refresh_from_db()
+        self.assertEqual(file.path.name, old_path)
+        self.assertEqual(tile.data[FILE_NODE][0]["path"], old_path)
+
+    def test_second_rename_reads_the_path_afresh(self):
+        tile, file = self.make_tile()
+        storage, old_path = file.path.storage, file.path.name
+        a, b = self.unique("a"), self.unique("b")
+        path_a = os.path.join(settings.UPLOADED_FILES_DIR, a)
+        path_b = os.path.join(settings.UPLOADED_FILES_DIR, b)
+
+        self.assertEqual(self.rename(file, a).status_code, HTTPStatus.OK)
+        self.assertEqual(self.rename(file, a).status_code, HTTPStatus.OK)
+        self.assertEqual(self.rename(file, b).status_code, HTTPStatus.OK)
+
+        self.assertEqual(models.File.objects.get(pk=file.pk).path.name, path_b)
+        self.assertTrue(storage.exists(path_b))
+        self.assertFalse(storage.exists(path_a))
+        self.assertFalse(storage.exists(old_path))
+
+    def test_old_blob_survives_a_failed_save(self):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        with mock.patch.object(models.TileModel, "save", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.rename(file, self.unique("hall"))
+        self.assert_unchanged(tile, file, old_path)
+
+    def test_the_file_row_is_locked(self):
+        tile, file = self.make_tile()
+        select_for_update = models.File.objects.select_for_update
+        with mock.patch.object(
+            models.File.objects, "select_for_update", side_effect=select_for_update
+        ) as locked:
+            self.rename(file, self.unique("hall"))
+        locked.assert_called_once_with(of=("self",))

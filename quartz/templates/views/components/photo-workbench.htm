@@ -417,10 +417,14 @@
                     </button>
                     <!-- /ko -->
                     <!-- ko if: tile.tileid -->
-                    <button class="btn btn-shim btn-labeled btn-lg fa fa-plus" data-bind="click: $parent.saveTileAndOrder, css: {
+                    <button class="btn btn-shim btn-labeled btn-lg fa" data-bind="click: $parent.saveTileAndOrder, disable: $parent.renaming, css: {
+                        'fa-plus': !$parent.renaming(),
                         disabled: (!$parent.card.isWritable && !self.preview),
                         'btn-mint': $parent.card.isWritable
                     }">
+                        <!-- ko if: $parent.renaming -->
+                        <span class="photo-save-spinner"><i class="fa fa-spinner fa-spin"></i></span>
+                        <!-- /ko -->
                         <span data-bind="text: $root.translations.save"></span>
                     </button>
                     <!-- /ko -->

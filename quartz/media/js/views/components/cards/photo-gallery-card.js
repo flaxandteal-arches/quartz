@@ -396,8 +396,14 @@ const viewModel = function(params) {
         return self.renameInput(tile).name() !== self.storedBasename(tile);
     };
 
+    // Not the card's loading: that one raises the full-page mask.
+    this.renaming = ko.observable(false);
+
     // order first, so the tile save below already carries the new sortorder
     this.saveTileAndOrder = function(tile) {
+        if (self.renaming()) {
+            return;
+        }
         self.saveOrder();
         var save = function() {
             if (tile.dirty()) {
@@ -407,8 +413,10 @@ const viewModel = function(params) {
         if (!self.nameChanged(tile)) {
             return save();
         }
+        self.renaming(true);
         // a failed rename shows its message and stops the save
         return self.renameFile(tile).then(function(ok) {
+            self.renaming(false);
             if (ok) {
                 save();
             }
