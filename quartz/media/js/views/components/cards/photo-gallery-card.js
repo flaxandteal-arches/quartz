@@ -398,6 +398,9 @@ const viewModel = function(params) {
 
     // order first, so the tile save below already carries the new sortorder
     this.saveTileAndOrder = function(tile) {
+        if (self.loading()) {
+            return;
+        }
         self.saveOrder();
         var save = function() {
             if (tile.dirty()) {
@@ -407,10 +410,14 @@ const viewModel = function(params) {
         if (!self.nameChanged(tile)) {
             return save();
         }
+        // loading stays on until tile.save() clears it, so Save is disabled for the whole sequence
+        self.loading(true);
         // a failed rename shows its message and stops the save
         return self.renameFile(tile).then(function(ok) {
-            if (ok) {
+            if (ok && tile.dirty()) {
                 save();
+            } else {
+                self.loading(false);
             }
         });
     };
