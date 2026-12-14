@@ -101,11 +101,12 @@ class FileRenameTests(ArchesTestCase):
         return tile, file
 
     def rename(self, file, name):
-        return self.client.post(
-            reverse("file_rename", args=[file.pk]),
-            json.dumps({"name": name}),
-            content_type="application/json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                reverse("file_rename", args=[file.pk]),
+                json.dumps({"name": name}),
+                content_type="application/json",
+            )
 
     def assert_unchanged(self, tile, file, old_path):
         file.refresh_from_db()
@@ -346,3 +347,51 @@ class FileRenameTests(ArchesTestCase):
         ]
         self.assertEqual(leftovers, [new])
         self.assert_unchanged(tile, file, old_path)
+
+    def test_source_gone_is_409_and_changes_nothing(self):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        file.path.storage.delete(old_path)
+        response = self.rename(file, self.unique("hall"))
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertEqual(
+            response.json()["message"],
+            "This file was changed by someone else; reload the page and try again",
+        )
+        file.refresh_from_db()
+        tile.refresh_from_db()
+        self.assertEqual(file.path.name, old_path)
+        self.assertEqual(tile.data[FILE_NODE][0]["path"], old_path)
+
+    def test_second_rename_reads_the_path_afresh(self):
+        tile, file = self.make_tile()
+        storage, old_path = file.path.storage, file.path.name
+        a, b = self.unique("a"), self.unique("b")
+        path_a = os.path.join(settings.UPLOADED_FILES_DIR, a)
+        path_b = os.path.join(settings.UPLOADED_FILES_DIR, b)
+
+        self.assertEqual(self.rename(file, a).status_code, HTTPStatus.OK)
+        self.assertEqual(self.rename(file, a).status_code, HTTPStatus.OK)
+        self.assertEqual(self.rename(file, b).status_code, HTTPStatus.OK)
+
+        self.assertEqual(models.File.objects.get(pk=file.pk).path.name, path_b)
+        self.assertTrue(storage.exists(path_b))
+        self.assertFalse(storage.exists(path_a))
+        self.assertFalse(storage.exists(old_path))
+
+    def test_old_blob_survives_a_failed_save(self):
+        tile, file = self.make_tile()
+        old_path = file.path.name
+        with mock.patch.object(models.TileModel, "save", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.rename(file, self.unique("hall"))
+        self.assert_unchanged(tile, file, old_path)
+
+    def test_the_file_row_is_locked(self):
+        tile, file = self.make_tile()
+        select_for_update = models.File.objects.select_for_update
+        with mock.patch.object(
+            models.File.objects, "select_for_update", side_effect=select_for_update
+        ) as locked:
+            self.rename(file, self.unique("hall"))
+        locked.assert_called_once_with(of=("self",))
