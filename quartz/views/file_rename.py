@@ -1,6 +1,7 @@
 import os
 import time
 
+from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from django.db import transaction
 from django.db.models import TextField
@@ -88,8 +89,16 @@ def copy_blob(storage, old_path, new_path):
 
 class FileRenameView(View):
     def post(self, request, fileid):
+        with transaction.atomic():
+            return self.rename(request, fileid)
+
+    def rename(self, request, fileid):
         try:
-            file = models.File.objects.select_related("tile__nodegroup").get(pk=fileid)
+            file = (
+                models.File.objects.select_for_update(of=("self",))
+                .select_related("tile__nodegroup")
+                .get(pk=fileid)
+            )
         except models.File.DoesNotExist:
             raise Http404
         tile = file.tile
@@ -135,7 +144,16 @@ class FileRenameView(View):
 
         shared = is_shared(tile, node_id, fileid)
 
-        if not copy_blob(storage, old_path, new_path):
+        try:
+            copied = copy_blob(storage, old_path, new_path)
+        except (FileNotFoundError, ResourceNotFoundError):
+            return error(
+                _(
+                    "This file was changed by someone else; reload the page and try again"
+                ),
+                409,
+            )
+        if not copied:
             return error(_("The file could not be copied"), 500)
 
         resource = Resource.objects.get(pk=tile.resourceinstance_id)
@@ -165,10 +183,13 @@ class FileRenameView(View):
             storage.delete(new_path)
             raise
 
-        if not shared:
-            storage.delete(old_path)
-        read_metadata.cache_clear()
-        resource.index()
+        def finish():
+            if not shared:
+                storage.delete(old_path)
+            read_metadata.cache_clear()
+            resource.index()
+
+        transaction.on_commit(finish)
         return JSONResponse(
             {
                 "file_id": str(target.pk),
