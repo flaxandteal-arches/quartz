@@ -49,13 +49,17 @@ def is_shared(tile, node_id, fileid):
     return pending.filter(p__contains=str(fileid)).exists()
 
 
-def is_valid_name(storage, name):
-    return (
-        bool(name)
-        and "/" not in name
-        and not name.startswith(".")
-        and storage.get_valid_name(name) == name
-    )
+def name_error(storage, name):
+    """Why a name is refused, or None if it is fine."""
+    if not name:
+        return _("Enter a file name")
+    if " " in name:
+        return _("Spaces can't be used in a file name, use - or _ instead")
+    if name.startswith("."):
+        return _("A file name can't start with a dot")
+    if "/" in name or storage.get_valid_name(name) != name:
+        return _("A file name may only use letters, digits, - _ and .")
+    return None
 
 
 def copy_blob(storage, old_path, new_path):
@@ -107,18 +111,16 @@ class FileRenameView(View):
         old_path = file.path.name
         requested = JSONDeserializer().deserialize(request.body).get("name", "").strip()
         old_ext = os.path.splitext(old_path)[1]
-        if requested and not os.path.splitext(requested)[1]:
+        if not requested:
+            return error(name_error(storage, requested), 400)
+        if not os.path.splitext(requested)[1]:
             requested += old_ext
         if os.path.splitext(requested)[1].lower() != old_ext.lower():
             return error(_("The file extension must stay %s") % old_ext, 400)
         new_name = requested
-        if not is_valid_name(storage, new_name):
-            return error(
-                _(
-                    "The name must not be empty, contain / or start with a dot, and may only use letters, digits, - _ and ."
-                ),
-                400,
-            )
+        message = name_error(storage, new_name)
+        if message:
+            return error(message, 400)
 
         new_path = os.path.join(settings.UPLOADED_FILES_DIR, new_name)
         if new_path == old_path:
