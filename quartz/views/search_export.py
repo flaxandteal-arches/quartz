@@ -53,6 +53,7 @@ def get_search_resource_ids(request):
     """
     request.GET = request.GET.copy()
     request.GET["export"] = True
+    request.GET["tiles"] = False
 
     path = reverse("search_results")
     prefix = get_script_prefix()
