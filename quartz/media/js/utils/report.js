@@ -191,6 +191,10 @@ export default {
                 { name: "mobilep", width: 320 },
             ],
             details: {
+                // Fields that do not fit show under each row, not behind a click; resolved
+                // lazily because Responsive may load after this module.
+                display: (...args) =>
+                    $.fn.dataTable.Responsive.display.childRowImmediate(...args),
                 renderer: (api, rowIdx, columns) =>
                     $.fn.dataTable.Responsive.renderer.listHidden()(
                         api,
@@ -207,10 +211,11 @@ export default {
         searching: false,
         scrollCollapse: true,
         info: false,
+        // Headers stay plain labels; each table keeps its initial order.
         columnDefs: [
             {
                 orderable: false,
-                targets: -1,
+                targets: "_all",
             },
         ],
         initComplete: function () {
