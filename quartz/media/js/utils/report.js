@@ -199,11 +199,8 @@ export default {
                     $.fn.dataTable.Responsive.renderer.listHidden()(
                         api,
                         rowIdx,
-                        columns.filter((col) => {
-                            const alias = api.column(col.columnIndex).header()?.dataset.node;
-                            const used = usedNodes();
-                            return alias && used ? used.has(alias) : !isEmptyCell(col.data);
-                        })
+                        // Under-row details list only this row's filled fields; a row with none gets no details.
+                        columns.filter((col) => !isEmptyCell(col.data))
                     ),
             },
         },
