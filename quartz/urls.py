@@ -14,6 +14,7 @@ from quartz.views.resource import (
 )
 from quartz.views.file_rename import FileRenameView
 from quartz.views.image_metadata import ImageMetadataView
+from quartz.views.report_usage import ReportUsageView
 from quartz.views.tile import ReorderTilesView
 from quartz.views.website_export import WebsiteExportView
 
@@ -48,6 +49,11 @@ _app_urlpatterns = [
         "image-metadata/<uuid:fileid>",
         ImageMetadataView.as_view(),
         name="image_metadata",
+    ),
+    path(
+        "report-usage/<uuid:resourceid>",
+        ReportUsageView.as_view(),
+        name="report_usage",
     ),
     path(
         "file-rename/<uuid:fileid>",

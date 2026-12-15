@@ -21,24 +21,47 @@ export default ko.components.register("monument-report", {
 
         Object.assign(self, reportUtils);
         self.sections = [
-            { id: "name", title: "Names and Identifiers" },
-            { id: "description", title: "Descriptions and Citations" },
-            { id: "classifications", title: "Classifications and Dating" },
-            { id: "location", title: "Location Data" },
-            { id: "protection", title: "Designation and Protection Status" },
-            { id: "assessments", title: "Assessments" },
-            { id: "images", title: "Images" },
-            { id: "people", title: "Associated People and Organizations" },
-            { id: "resources", title: "Associated Resources" },
-            { id: "json", title: "JSON" },
+            { id: "name", title: "Heritage Place Names", cards: ["heritage place names", "external cross references", "system reference numbers", "parent heritage place or area", "versioning"] },
+            { id: "description", title: "Descriptions", cards: ["descriptions", "bibliographic source citation"] },
+            { id: "classifications", title: "Heritage Place Metatype", cards: ["record type", "heritage place metatype", "associated heritage place construction phase", "state theme"] },
+            { id: "location", title: "Location Data", cards: ["geometry", "addresses", "location descriptions", "localities/administrative areas", "national grid references", "lot-on-plan", "named locations"] },
+            { id: "protection", title: "Designation and Protection Assignment", cards: ["designation and protection assignment", "area assignments", "land use classification assignment"] },
+            { id: "images", title: "Images", cards: ["images"] },
+            { id: "people", title: "Associated People and Organizations", cards: ["associated people and organizations"] },
+            // Always shown: most of its rows are reverse links, which usage cannot see.
+            { id: "resources", title: "Associated Resources", cards: null },
+            { id: "json", title: "JSON", cards: null },
         ];
+
+        self.visibleSections = ko.pureComputed(() =>
+            self.sections.filter(
+                (section) =>
+                    !section.cards ||
+                    section.cards.some((card) => self.cardUsed(card))
+            )
+        );
 
         self.reportMetadata = ko.observable(params.report?.report_json);
         self.resource = ko.observable(self.reportMetadata()?.resource);
         self.displayname = ko.observable(
             ko.unwrap(self.reportMetadata)?.displayname
         );
-        self.activeSection = ko.observable("name");
+        const requestedSection = ko.observable("name");
+        self.activeSection = ko.pureComputed({
+            read: () => {
+                const visible = self.visibleSections();
+                const requested = visible.find(
+                    (section) => section.id === requestedSection()
+                );
+                return (requested || visible[0]).id;
+            },
+            write: requestedSection,
+        });
+
+        const resourceid = self.reportMetadata()?.resourceinstanceid;
+        if (resourceid) {
+            self.loadUsedCards(resourceid);
+        }
 
         self.nameDataConfig = {
             name: "heritage place names",
@@ -63,7 +86,7 @@ export default ko.components.register("monument-report", {
             files: "digital file(s)",
             activities: "associated activities",
             consultations: "associated consultations",
-            assets: "associated monuments, areas and artefacts",
+            assets: "associated heritage place, area or artefact",
             period: undefined,
             actors: undefined,
             archive: "associated archives",
@@ -77,7 +100,6 @@ export default ko.components.register("monument-report", {
         self.descriptionCards = {};
         self.classificationCards = {};
         self.scientificDateCards = {};
-        self.assessmentCards = {};
         self.imagesCards = {};
         self.locationCards = {};
         self.protectionCards = {};
@@ -107,20 +129,15 @@ export default ko.components.register("monument-report", {
             };
 
             self.classificationCards = {
-                production: self.cards?.["construction phases"],
-                components: self.cards?.["components"],
-                usePhase: self.cards?.["use phase"],
+                production: self.cards?.["heritage place metatype"],
+                components: self.cards?.["associated heritage place construction phase"],
+                usePhase: self.cards?.["state theme"],
                 recordType: self.cards?.["record type"],
                 heritagePlaceMetatype: self.cards?.["heritage place metatype"],
             };
 
-            self.assessmentCards = {
-                scientificDate: self.cards?.["scientific date assignment"],
-                auditMetadata: self.cards?.["audit metadata"],
-            };
-
             self.imagesCards = {
-                images: self.cards?.["photographs"],
+                images: self.cards?.["images"],
             };
 
             self.peopleCards = {
@@ -133,7 +150,7 @@ export default ko.components.register("monument-report", {
                 consultations: self.cards?.["associated consultations"],
                 files: self.cards?.["associated digital file(s)"],
                 assets: self.cards?.[
-                    "associated monuments, areas and artefacts"
+                    "associated heritage place, area or artefact"
                 ],
             };
 

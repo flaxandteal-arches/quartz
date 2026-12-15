@@ -3,7 +3,7 @@
 {% block report %}
 
 {% block body %}
-<div class="aher-report-section">
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('descriptions'))">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.descriptions)}, onReportSectionToggleAria: visible.descriptions, sectionName: '{% trans "Descriptions" %}'" class="fa toggle"></i> {% trans "Descriptions" %}</h2>
     <span data-bind="if: cards.descriptions && (!descriptions().length || cards.descriptions.cardinality == 'n')">
         <a class="aher-report-a" data-bind="click: function(){add(cards.descriptions)}"><i class="fa fa-mail-reply"></i> {% trans "Add Description" %}</a>
@@ -23,9 +23,9 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Content" %}</th>
-                                <th>{% trans "Type" %}</th>
-                                <th>{% trans "Language" %}</th>
+                                <th data-node="description">{% trans "Content" %}</th>
+                                <th data-node="description_type">{% trans "Type" %}</th>
+                                <th data-node="description_language">{% trans "Language" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -54,8 +54,8 @@
     </div>
 </div>
 
-<div class="aher-report-section" data-bind="visible: !!dataConfig.citation">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.citation)}, onReportSectionToggleAria: visible.citation, sectionName: '{% trans "Citations" %}'" class="fa toggle"></i> {% trans "Citations" %}</h2>
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('bibliographic source citation')) && !!dataConfig.citation">
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.citation)}, onReportSectionToggleAria: visible.citation, sectionName: $data.cards?.citation?.model.name() || '{% trans "Citations" %}'" class="fa toggle"></i> <span data-bind="text: $data.cards?.citation?.model.name() || '{% trans "Citations" %}'"></span></h2>
     <span data-bind="if: cards.citation && (!citations() || cards.citation.cardinality == 'n')">
         <a class="aher-report-a" data-bind="click: function(){add(cards.citation)}"><i class="fa fa-mail-reply"></i> {% trans "Add Citation" %}</a>
     </span>
@@ -74,10 +74,10 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Source" %}</th>
-                                <th>{% trans "Source Number" %}</th>
-                                <th class="none">{% trans "Pages" %}</th>
-                                <th class="none">{% trans "Figures" %}</th>
+                                <th data-node="bibliographic_source_citation">{% trans "Source" %}</th>
+                                <th data-node="source_number_value">{% trans "Source Number" %}</th>
+                                <th data-node="page_s_" class="none">{% trans "Pages" %}</th>
+                                <th data-node="figs_" class="none">{% trans "Figures" %}</th>
                                 <th class="none">{% trans "Plates" %}</th>
                                 <th class="none">{% trans "Comment" %}</th>
                                 <th class="aher-table-control all"></th>

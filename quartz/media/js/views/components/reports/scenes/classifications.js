@@ -160,23 +160,24 @@ export default ko.components.register(
                         params.data(),
                         self.dataConfig.recordType
                     );
-                    self.recordTypeData = ko.observable({
+                    self.recordTypeData = ko.pureComputed(() => ({
                         sections: [
                             {
                                 title: "Record Type",
                                 card: self.cards?.recordType,
-                                data: [
+                                data: self.usedEntries([
                                     {
+                                        node: "record_type",
                                         key: "Record Type",
                                         value: Array.isArray(recordTypeValue)
                                             ? recordTypeValue
                                             : [recordTypeValue],
                                         type: "kv",
                                     },
-                                ],
+                                ]),
                             },
                         ],
-                    });
+                    }));
                 }
 
                 if (self.dataConfig.archaeologyStatus) {
@@ -376,7 +377,7 @@ export default ko.components.register(
                             const phaseEvidence = self.getNodeValue(x, "phase classification", "construction phase evidence type");
                             const startDate = self.getNodeValue(x, "construction phase timespan", "construction phase start date");
                             const tileid = self.getTileId(x);
-                            const assetType = self.getNodeValue(x, { testPaths: [["phase classification", "asset type"], ["phase classification", "monument type"], ["phase classification", "area type"]] });
+                            const assetType = self.getNodeValue(x, { testPaths: [["phase classification", "asset type"], ["phase classification", "monument type"], ["phase classification", "area type"], ["phase classification", "heritage item type"]] });
                             return { assetType, constructionMaterial, constructionTechnique, coveringMaterial, dateConfidence, dateQualifier, displayDate, endDate, interpretationConfidence, method, period, periodLink, phase, phaseDescription, phaseEvidence, startDate, tileid };
                         })
                     );

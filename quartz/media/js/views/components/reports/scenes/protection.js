@@ -46,14 +46,6 @@ export default ko.components.register(
 
             self.designationTableConfig = {
                 ...self.defaultTableConfig,
-                responsive: {
-                    ...self.defaultTableConfig.responsive,
-                    details: {
-                        ...self.defaultTableConfig.responsive.details,
-                        display:
-                            $.fn.dataTable.Responsive.display.childRowImmediate,
-                    },
-                },
                 columns: Array(14).fill(null),
             };
 

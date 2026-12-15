@@ -83,6 +83,27 @@ module.exports = () => {
         };
 
         // END create JavaScript filepath lookups
+
+        // Arches' loadComponentDependencies requires app files by full path, which skips the aliases above,
+        // so swap any app media/js file for the project's file at the same relative path.
+        const projectJavascriptRoot = Path.resolve(__dirname, APP_ROOT, 'media', 'js');
+        const archesApplicationJavascriptRoots = ARCHES_APPLICATIONS.map(
+            (archesApplication) => Path.resolve(__dirname, ARCHES_APPLICATIONS_PATHS[archesApplication], 'media', 'js')
+        );
+        const useProjectOverride = (resource) => {
+            const file = resource.createData && resource.createData.resource;
+            if (!file) {
+                return;
+            }
+            const root = archesApplicationJavascriptRoots.find((appRoot) => file.startsWith(appRoot + Path.sep));
+            if (!root) {
+                return;
+            }
+            const projectFile = Path.join(projectJavascriptRoot, Path.relative(root, file));
+            if (fs.existsSync(projectFile)) {
+                resource.createData.resource = projectFile;
+            }
+        };
         // BEGIN create node modules aliases
         let archesCorePackageJSONFilepath = Path.resolve(__dirname, ROOT_DIR, '..', 'package.json');
         if (!fs.existsSync(archesCorePackageJSONFilepath)) {
@@ -301,6 +322,7 @@ module.exports = () => {
             },
             plugins: [
                 new CleanWebpackPlugin(),
+                new webpack.NormalModuleReplacementPlugin(/\.js$/, useProjectOverride),
                 new webpack.DefinePlugin(universalConstants),
                 new webpack.DefinePlugin({
                     ARCHES_URLS: webpack.DefinePlugin.runtimeValue(

@@ -1,4 +1,5 @@
 import ko from "knockout";
+import arches from "arches";
 import { generateArchesURL } from "@/arches/utils/generate-arches-url.ts";
 
 const standardizeNode = (obj) => {
@@ -124,7 +125,57 @@ const removeTileFromResourceTree = (resourceObj, tileid) => {
     return resourceObj;
 };
 
+const NO_DATA = "No data for this resource";
+
+const isEmptyValue = (value) =>
+    !value ||
+    (Array.isArray(value) && value.length === 0) ||
+    (Array.isArray(value?.instance_details) && value.instance_details.length === 0) ||
+    (typeof value === "string" && isEmptyCell(value));
+
+const usedCards = ko.observable(null);
+const usedNodes = ko.observable(null);
+
 export default {
+    usedCards,
+    usedNodes,
+
+    // Null usage means "unknown": the report shows everything.
+    cardUsed: (name) => {
+        const used = usedCards();
+        return !used || used.has(name.toLowerCase());
+    },
+
+    // Drops key/value entries whose node no resource uses and labels the rest that are empty here;
+    // reads usedNodes, so call inside a computed.
+    usedEntries: (entries) => {
+        const used = usedNodes();
+        return entries
+            .filter((entry) => !used || !entry.node || used.has(entry.node))
+            .map((entry) =>
+                isEmptyValue(entry.value)
+                    ? { ...entry, type: "kv", value: NO_DATA }
+                    : entry
+            );
+    },
+
+    loadUsedCards: async (resourceid) => {
+        usedNodes(null);
+        usedCards(null);
+        try {
+            const response = await fetch(
+                `${arches.urls.url_subpath}/report-usage/${resourceid}`
+            );
+            if (!response.ok) return;
+            const usage = await response.json();
+            if (!usage.generated_at) return;
+            usedNodes(new Set(usage.nodes.map((node) => node.alias)));
+            usedCards(new Set(usage.cards.map((card) => card.toLowerCase())));
+        } catch (e) {
+            console.error("report-usage failed; showing all sections", e);
+        }
+    },
+
     defaultTableConfig: {
         responsive: {
             breakpoints: [
@@ -140,10 +191,15 @@ export default {
                 { name: "mobilep", width: 320 },
             ],
             details: {
+                // Fields that do not fit show under each row, not behind a click; resolved
+                // lazily because Responsive may load after this module.
+                display: (...args) =>
+                    $.fn.dataTable.Responsive.display.childRowImmediate(...args),
                 renderer: (api, rowIdx, columns) =>
                     $.fn.dataTable.Responsive.renderer.listHidden()(
                         api,
                         rowIdx,
+                        // Under-row details list only this row's filled fields; a row with none gets no details.
                         columns.filter((col) => !isEmptyCell(col.data))
                     ),
             },
@@ -152,20 +208,39 @@ export default {
         searching: false,
         scrollCollapse: true,
         info: false,
+        // Only date columns sort; other headers stay plain labels. The first matching def wins.
         columnDefs: [
             {
+                orderable: true,
+                targets: "aher-sortable",
+            },
+            {
                 orderable: false,
-                targets: -1,
+                targets: "_all",
             },
         ],
         initComplete: function () {
-            this.api()
-                .columns(":not(.aher-table-control)")
-                .every(function () {
-                    if (this.data().toArray().every((cell) => isEmptyCell(cell))) {
+            const api = this.api();
+            const hiddenByUs = new Set();
+            const applyColumnVisibility = () => {
+                const used = usedNodes();
+                api.columns(":not(.aher-table-control)").every(function () {
+                    const alias = this.header()?.dataset.node;
+                    const hide =
+                        alias && used
+                            ? !used.has(alias)
+                            : this.data().toArray().every((cell) => isEmptyCell(cell));
+                    if (hide) {
                         this.visible(false);
+                        hiddenByUs.add(this.index());
+                    } else if (hiddenByUs.delete(this.index())) {
+                        this.visible(true);
                     }
                 });
+            };
+            applyColumnVisibility();
+            const subscription = usedNodes.subscribe(applyColumnVisibility);
+            api.on("destroy", () => subscription.dispose());
         },
     },
 

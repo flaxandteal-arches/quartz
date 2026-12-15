@@ -4,8 +4,8 @@
 
 {% block body %}
 <!-- Geometry/Map -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.geometry">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.coordinates)}, onReportSectionToggleAria: visible.coordinates, sectionName: '{% trans "Geospatial Coordinates" %}'" class="fa toggle"></i> {% trans "Geospatial Coordinates" %}</h2>
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('geometry')) && !!dataConfig.geometry">
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.coordinates)}, onReportSectionToggleAria: visible.coordinates, sectionName: '{% trans "Geometry" %}'" class="fa toggle"></i> {% trans "Geometry" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.locationGeometry && !coordinateData || locationRoot, click: function(){addNewTile(cards.locationGeometry || locationRoot)}}">
         <i class="fa fa-mail-reply"></i> {% trans "Add Geometry" %}
     </a>
@@ -172,7 +172,7 @@
 </div>
 
 <!-- Addresses -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.addresses">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('addresses')) && !!dataConfig.addresses">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.addresses)}, onReportSectionToggleAria: visible.addresses, sectionName: '{% trans "Addresses" %}'" class="fa toggle"></i> {% trans "Addresses" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.addresses || locationRoot, click: function(){addNewTile(cards.addresses || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Address" %}</a>
 
@@ -192,21 +192,21 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Street Number" %}</th>
-                                <th>{% trans "Street" %}</th>
-                                <th>{% trans "Locality" %}</th>
-                                <th>{% trans "Suburb" %}</th>
-                                <th>{% trans "LGA" %}</th>
-                                <th>{% trans "Town/City" %}</th>
-                                <th>{% trans "Postcode" %}</th>
-                                <th class="none"> {% trans "Status" %}</th>
-                                <th class="none">{% trans "Building Name" %}</th>
-                                <th class="none">{% trans "Building Number" %}</th>
-                                <th class="none">{% trans "Build No. Sub-street" %}</th>
-                                <th class="none">{% trans "Sub-street" %}</th>
-                                <th class="none">{% trans "County" %}</th>
-                                <th class="none">{% trans "Full Address" %}</th>
-                                <th class="none">{% trans "Currency" %}</th>
+                                <th data-node="building_number_value">{% trans "Street Number" %}</th>
+                                <th data-node="street_value">{% trans "Street" %}</th>
+                                <th data-node="locality_value">{% trans "Locality" %}</th>
+                                <th data-node="suburbs">{% trans "Suburb" %}</th>
+                                <th data-node="lga">{% trans "LGA" %}</th>
+                                <th data-node="town_or_city_value">{% trans "Town/City" %}</th>
+                                <th data-node="postcode_value">{% trans "Postcode" %}</th>
+                                <th data-node="address_status" class="none"> {% trans "Status" %}</th>
+                                <th data-node="building_name_value" class="none">{% trans "Building Name" %}</th>
+                                <th data-node="building_number_value" class="none">{% trans "Building Number" %}</th>
+                                <th data-node="building_number_sub_street_value" class="none">{% trans "Build No. Sub-street" %}</th>
+                                <th data-node="sub_street_value" class="none">{% trans "Sub-street" %}</th>
+                                <th data-node="county_value" class="none">{% trans "County" %}</th>
+                                <th data-node="full_address" class="none">{% trans "Full Address" %}</th>
+                                <th data-node="address_currency" class="none">{% trans "Currency" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -248,7 +248,7 @@
 </div>
 
 <!-- Location Description -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.locationDescription">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('location descriptions')) && !!dataConfig.locationDescription">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.descriptions)}, onReportSectionToggleAria: visible.descriptions, sectionName: '{% trans "Location Descriptions" %}'" class="fa toggle"></i> {% trans "Location Descriptions" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.locationDescriptions || locationRoot, click: function(){addNewTile(cards.locationDescriptions || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Description" %}</a>
 
@@ -269,8 +269,8 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Description" %}</th>
-                                <th>{% trans "Type" %}</th>
+                                <th data-node="location_description">{% trans "Description" %}</th>
+                                <th data-node="location_description_type">{% trans "Type" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -298,8 +298,8 @@
 </div>
 
 <!-- Admin Areas -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.administrativeAreas">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.administrativeAreas)}, onReportSectionToggleAria: visible.administrativeAreas, sectionName: '{% trans "Administrative Areas" %}'" class="fa toggle"></i> {% trans "Administrative Areas" %}</h2>
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('localities/administrative areas')) && !!dataConfig.administrativeAreas">
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.administrativeAreas)}, onReportSectionToggleAria: visible.administrativeAreas, sectionName: '{% trans "Localities/Administrative Areas" %}'" class="fa toggle"></i> {% trans "Localities/Administrative Areas" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.administrativeAreas || locationRoot, click: function(){addNewTile(cards.administrativeAreas || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Area" %}</a>
 
     <!-- Collapsible content -->
@@ -318,9 +318,9 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Name" %}</th>
-                                <th>{% trans "Type" %}</th>
-                                <th>{% trans "Currency" %}</th>
+                                <th data-node="area_name">{% trans "Name" %}</th>
+                                <th data-node="area_type">{% trans "Type" %}</th>
+                                <th data-node="area_currency_type">{% trans "Currency" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -350,7 +350,7 @@
 </div>
 
 <!-- National Grid References -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.nationalGrid">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('national grid references')) && !!dataConfig.nationalGrid">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.nationalGrid)}, onReportSectionToggleAria: visible.nationalGrid, sectionName: '{% trans "National Grid References" %}'" class="fa toggle"></i> {% trans "National Grid References" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.nationalGridReferences || locationRoot, click: function(){addNewTile(cards.nationalGridReferences || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Grid Reference" %}</a>
 
@@ -370,7 +370,7 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "National Grid Reference" %}</th>
+                                <th data-node="national_grid_reference">{% trans "National Grid Reference" %}</th>
                                 <th class="aher-table-control all"></th>
                             </tr>
                         </thead>
@@ -398,8 +398,8 @@
 </div>
 
 <!-- Lot on Plan -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.lotOnPlan">
-    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.lotOnPlan)}, onReportSectionToggleAria: visible.lotOnPlan, sectionName: '{% trans "Lot on Plan" %}'" class="fa toggle"></i> {% trans "Lot on Plan" %}</h2>
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('lot-on-plan')) && !!dataConfig.lotOnPlan">
+    <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.lotOnPlan)}, onReportSectionToggleAria: visible.lotOnPlan, sectionName: '{% trans "Lot-on-Plan" %}'" class="fa toggle"></i> {% trans "Lot-on-Plan" %}</h2>
 
     <!-- Collapsible content -->
     <div data-bind="visible: visible.lotOnPlan" class="aher-report-collapsible-container pad-lft">
@@ -417,11 +417,11 @@
                     <table class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Lot" %}</th>
-                                <th>{% trans "Plan" %}</th>
-                                <th>{% trans "Parcel Type" %}</th>
-                                <th>{% trans "Tenure" %}</th>
-                                <th>{% trans "Ownership" %}</th>
+                                <th data-node="lot">{% trans "Lot" %}</th>
+                                <th data-node="plan">{% trans "Plan" %}</th>
+                                <th data-node="parcel_type">{% trans "Parcel Type" %}</th>
+                                <th data-node="tenure">{% trans "Tenure" %}</th>
+                                <th data-node="ownership_lp">{% trans "Ownership" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: {data: lotOnPlan, dataTableOptions: lotOnPlanTableConfig}">
@@ -442,7 +442,7 @@
 </div>
 
 <!-- Named Locations -->
-<div class="aher-report-section" data-bind="if: !!dataConfig.namedLocations">
+<div class="aher-report-section" data-bind="if: (!$data.cardUsed || $data.cardUsed('named locations')) && !!dataConfig.namedLocations">
     <h2 class="aher-report-section-title"><i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.namedLocations)}, onReportSectionToggleAria: visible.namedLocations, sectionName: '{% trans "Named Locations" %}'" class="fa toggle"></i> {% trans "Named Locations" %}</h2>
     <a class="aher-report-a" data-bind="{if: cards.namedLocations || locationRoot, click: function(){addNewTile(cards.namedLocations || locationRoot)}}"><i class="fa fa-mail-reply"></i> {% trans "Add Location" %}</a>
 

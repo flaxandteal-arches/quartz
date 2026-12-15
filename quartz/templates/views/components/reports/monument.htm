@@ -19,7 +19,7 @@
     <!-- Link nav -->
     <div class="aher-report-anchor-container">
         <ol class="aher-report-anchors breadcrumb">
-            <!-- ko foreach: {data: sections, as: 'section'} -->
+            <!-- ko foreach: {data: visibleSections, as: 'section'} -->
             <li tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function(){$parent.activeSection(section.id)},
                 css: {active: $parent.activeSection() === section.id},
                 text: section.title, attr: {'aria-controls': 'tabcontent_' + section.id, 'aria-expanded': $parent.activeSection() === section.id ? 'true' : 'false'}"
@@ -82,16 +82,6 @@
                     }
                 }"></div>
             </div>
-            <!-- Assessments Tab -->
-            <div id="tabcontent_assessments" class="aher-report-page" data-bind="if: activeSection() === 'assessments'" aria-live="polite" role="tabpanel">
-                <div data-bind="component: {
-                    name: 'views/components/reports/scenes/assessments',
-                    params: {
-                        data: resource,
-                        cards: assessmentCards
-                    }
-                }"></div>
-            </div>
             <!-- Images Tab -->
             <div id="tabcontent_images" class="aher-report-page" data-bind="if: activeSection() === 'images'" aria-live="polite" role="tabpanel">
                 <div data-bind="component: {
@@ -129,16 +119,6 @@
                     name: 'views/components/reports/scenes/json',
                     params: {
                         resourceInstanceId: reportMetadata().resourceinstanceid,
-                    }
-                }"></div>
-            </div>
-            <!-- Communication Tab -->
-            <div id="tabcontent_communication" class="aher-report-page" data-bind="if: activeSection() === 'communication'" aria-live="polite" role="tabpanel">
-                <div data-bind="component: {
-                    name: 'views/components/reports/scenes/communication',
-                    params: {
-                        data: resource,
-                        cards: communicationCards
                     }
                 }"></div>
             </div>

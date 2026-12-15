@@ -205,18 +205,19 @@ export default ko.components.register("views/components/reports/scenes/name", {
         }
 
         if (self.dataConfig.parent) {
-            self.parentData = ko.observable({
+            self.parentData = ko.pureComputed(() => ({
                 sections: [
                     {
-                        title: "Relationships",
+                        title: self.cards?.parent?.model.name() || "Relationships",
                         tileid: self.getTileId(
                             self.getRawNodeValue(
                                 params.data(),
                                 self.dataConfig.parent
                             )
                         ),
-                        data: [
+                        data: self.usedEntries([
                             {
+                                node: "parent_monument_or_area",
                                 key: "Parent Resource",
                                 value: self.getRawNodeValue(
                                     params.data(),
@@ -225,10 +226,10 @@ export default ko.components.register("views/components/reports/scenes/name", {
                                 type: "resource",
                                 card: self.cards?.parent,
                             },
-                        ],
+                        ]),
                     },
                 ],
-            });
+            }));
         }
 
         if (self.dataConfig.recordStatus) {
@@ -258,13 +259,14 @@ export default ko.components.register("views/components/reports/scenes/name", {
                 params.data(),
                 self.dataConfig.versioning
             );
-            self.versioningData = ko.observable({
+            self.versioningData = ko.pureComputed(() => ({
                 sections: [
                     {
                         title: "Versioning",
                         tileid: self.getTileId(versioningNode),
-                        data: [
+                        data: self.usedEntries([
                             {
+                                node: "version",
                                 key: "Version",
                                 value: self.getNodeValue(
                                     versioningNode,
@@ -274,6 +276,7 @@ export default ko.components.register("views/components/reports/scenes/name", {
                                 card: self.cards?.versioning,
                             },
                             {
+                                node: "heritage_item_visibility",
                                 key: "Heritage Item Visibility",
                                 value: self.getNodeValue(
                                     versioningNode,
@@ -283,6 +286,7 @@ export default ko.components.register("views/components/reports/scenes/name", {
                                 card: self.cards?.versioning,
                             },
                             {
+                                node: "working_copy",
                                 key: "Working Copy",
                                 value: self.getRawNodeValue(
                                     versioningNode,
@@ -291,10 +295,10 @@ export default ko.components.register("views/components/reports/scenes/name", {
                                 type: "resource",
                                 card: self.cards?.versioning,
                             },
-                        ],
+                        ]),
                     },
                 ],
-            });
+            }));
         }
     },
     template: NameTemplate,

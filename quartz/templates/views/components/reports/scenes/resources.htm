@@ -5,10 +5,10 @@
 {% block body %}
 
 <!-- Associated Archive section -->
-<div class="aher-report-section" data-bind="visible: !!dataConfig.archive">
+<div class="aher-report-section" data-bind="visible: (!$data.cardUsed || $data.cardUsed('associated archives')) && !!dataConfig.archive">
     <h2 class="aher-report-section-title">
-        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.archive)}, onReportSectionToggleAria: visible.archive, sectionName: '{% trans "Associated Archive Objects" %}'" class="fa toggle"></i>
-        {% trans "Associated Archive Objects" %}
+        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.archive)}, onReportSectionToggleAria: visible.archive, sectionName: $data.cards?.archive?.model.name() || '{% trans "Associated Archive Objects" %}'" class="fa toggle"></i>
+        <span data-bind="text: $data.cards?.archive?.model.name() || '{% trans "Associated Archive Objects" %}'"></span>
     </h2>
     <!-- ko if: cards.archive -->
     <a href="#" data-bind="click: function(){addNewTile(cards.archive)}" class="aher-report-a"><i class="fa fa-mail-reply"></i> {% trans "Add Archive Object" %}</a>
@@ -29,9 +29,9 @@
                     <table id="associated-archive-table" class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Archive Holder" %}</th>
-                                <th>{% trans "Title" %}</th>
-                                <th>{% trans "References" %}</th>
+                                <th data-node="archive_holder">{% trans "Archive Holder" %}</th>
+                                <th data-node="archive_object_title">{% trans "Title" %}</th>
+                                <th data-node="archive_object_reference">{% trans "References" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: { data: archive, dataTableOptions: archiveHolderTableConfig}">
@@ -112,8 +112,8 @@
 <!-- Associated Digital Files section -->
 <div class="aher-report-section" data-bind="visible: !!dataConfig.files">
     <h2 class="aher-report-section-title">
-        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.files)}, onReportSectionToggleAria: visible.files, sectionName: '{% trans "Associated Files" %}'" class="fa toggle"></i>
-        {% trans "Associated Files" %}
+        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.files)}, onReportSectionToggleAria: visible.files, sectionName: $data.cards?.files?.model.name() || '{% trans "Associated Files" %}'" class="fa toggle"></i>
+        <span data-bind="text: $data.cards?.files?.model.name() || '{% trans "Associated Files" %}'"></span>
     </h2>
     <!-- ko if: cards.files -->
     <a href="#" data-bind="click: function(){addNewTile(cards.files)}" class="aher-report-a"><i class="fa fa-mail-reply"></i> {% trans "Add File" %}</a>
@@ -160,8 +160,8 @@
 <!-- Associated Monuments section -->
 <div class="aher-report-section" data-bind="visible: !!dataConfig.assets">
     <h2 class="aher-report-section-title">
-        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.assets)}, onReportSectionToggleAria: visible.assets, sectionName: '{% trans "Associated Monuments/Areas/Artefacts" %}'" class="fa toggle"></i>
-        {% trans "Associated Monuments/Areas/Artefacts" %}
+        <i tabindex="0" data-bind="onEnterkeyClick, onSpaceClick, click: function() {toggleVisibility(visible.assets)}, onReportSectionToggleAria: visible.assets, sectionName: $data.cards?.assets?.model.name() || '{% trans "Associated Monuments/Areas/Artefacts" %}'" class="fa toggle"></i>
+        <span data-bind="text: $data.cards?.assets?.model.name() || '{% trans "Associated Monuments/Areas/Artefacts" %}'"></span>
     </h2>
     <!-- ko if: cards.assets -->
     <a href="#" data-bind="click: function(){addNewTile(cards.assets)}" class="aher-report-a"><i class="fa fa-mail-reply"></i> {% trans "Add Resource" %}</a>
@@ -426,7 +426,7 @@
                     <table id="condition-report-table" class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Date" %}</th>
+                                <th class="aher-sortable">{% trans "Date" %}</th>
                                 <th>{% trans "Summary Type" %}</th>
                                 <th>{% trans "Summary" %}</th>
                                 <th>{% trans "Officer" %}</th>
@@ -485,7 +485,7 @@
                             <tr class="aher-table-header">
                                 <th>{% trans "Activity" %}</th>
                                 <th>{% trans "Activity Type" %}</th>
-                                <th>{% trans "Date" %}</th>
+                                <th class="aher-sortable">{% trans "Date" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: { data: activities, dataTableOptions: activityTableConfig}">
