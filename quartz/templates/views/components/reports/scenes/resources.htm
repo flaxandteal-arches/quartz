@@ -426,7 +426,7 @@
                     <table id="condition-report-table" class="table table-striped" cellspacing="0" width="100%">
                         <thead>
                             <tr class="aher-table-header">
-                                <th>{% trans "Date" %}</th>
+                                <th class="aher-sortable">{% trans "Date" %}</th>
                                 <th>{% trans "Summary Type" %}</th>
                                 <th>{% trans "Summary" %}</th>
                                 <th>{% trans "Officer" %}</th>
@@ -485,7 +485,7 @@
                             <tr class="aher-table-header">
                                 <th>{% trans "Activity" %}</th>
                                 <th>{% trans "Activity Type" %}</th>
-                                <th>{% trans "Date" %}</th>
+                                <th class="aher-sortable">{% trans "Date" %}</th>
                             </tr>
                         </thead>
                         <tbody data-bind="dataTablesForEach: { data: activities, dataTableOptions: activityTableConfig}">

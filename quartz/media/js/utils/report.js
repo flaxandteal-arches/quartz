@@ -211,8 +211,12 @@ export default {
         searching: false,
         scrollCollapse: true,
         info: false,
-        // Headers stay plain labels; each table keeps its initial order.
+        // Only date columns sort; other headers stay plain labels. The first matching def wins.
         columnDefs: [
+            {
+                orderable: true,
+                targets: "aher-sortable",
+            },
             {
                 orderable: false,
                 targets: "_all",

@@ -71,3 +71,12 @@ article.main-search-container .search-footer {
     flex: 1 1 40px;
     min-width: 0;
 }
+
+// Date columns are the only sortable ones in report tables; make their arrows easy to see.
+.aher-table table.dataTable thead th.aher-sortable {
+    cursor: pointer;
+}
+
+.aher-table table.dataTable thead th.aher-sortable.sorting:after {
+    color: #666;
+}
