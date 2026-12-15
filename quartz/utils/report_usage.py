@@ -26,7 +26,9 @@ def _used(where, param):
         node_ids = [row[0] for row in cursor.fetchall()]
     nodes = Node.objects.filter(nodeid__in=node_ids)
     return {
-        "nodegroups": sorted({str(node.nodegroup_id) for node in nodes if node.nodegroup_id}),
+        "nodegroups": sorted(
+            {str(node.nodegroup_id) for node in nodes if node.nodegroup_id}
+        ),
         "nodes": sorted(str(node.nodeid) for node in nodes),
     }
 

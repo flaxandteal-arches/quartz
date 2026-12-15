@@ -26,6 +26,7 @@ DO_GRAPH_ID = "a535a235-8481-11ea-a6b9-f875a44e0e11"
 EMPTY_I18N = {"en": {"value": "", "direction": "ltr"}}
 FILLED_I18N = {"en": {"value": "Hall", "direction": "ltr"}}
 
+
 class ReportUsageTests(ArchesTestCase):
     @classmethod
     def setUpTestData(cls):
@@ -50,7 +51,9 @@ class ReportUsageTests(ArchesTestCase):
             cls.own_only,
         ) = nodes
         cls.nodegroup = models.NodeGroup.objects.get(pk=cls.filled.nodegroup_id)
-        cls.superuser = User.objects.create_superuser("ru_super", email="", password="x")
+        cls.superuser = User.objects.create_superuser(
+            "ru_super", email="", password="x"
+        )
         cls.other = models.ResourceInstance.objects.create(graph_id=DO_GRAPH_ID)
         cls.resource = models.ResourceInstance.objects.create(graph_id=DO_GRAPH_ID)
         cls.tile(
@@ -75,7 +78,9 @@ class ReportUsageTests(ArchesTestCase):
         self.client.force_login(self.superuser)
 
     def get(self, resource=None):
-        return self.client.get(reverse("report_usage", args=[(resource or self.resource).pk]))
+        return self.client.get(
+            reverse("report_usage", args=[(resource or self.resource).pk])
+        )
 
     def aliases(self, response):
         return {node["alias"] for node in response.json()["nodes"]}
@@ -123,25 +128,40 @@ class ReportUsageTests(ArchesTestCase):
 
     def test_blank_shapes_are_unused(self):
         def i18n(*values):
-            return {lang: {"value": v, "direction": "ltr"} for lang, v in zip(("en", "fr"), values)}
+            return {
+                lang: {"value": v, "direction": "ltr"}
+                for lang, v in zip(("en", "fr"), values)
+            }
 
         blank = [
-            "  ", [""], [None], [{}], i18n("  "), i18n(None), i18n("", " "),
-            [i18n("")], {"en": ""}, {"url": "", "url_label": ""},
+            "  ",
+            [""],
+            [None],
+            [{}],
+            i18n("  "),
+            i18n(None),
+            i18n("", " "),
+            [i18n("")],
+            {"en": ""},
+            {"url": "", "url_label": ""},
         ]
         used = [
-            i18n("", "oui"), {"url": "http://x", "url_label": ""}, 0, False,
+            i18n("", "oui"),
+            {"url": "http://x", "url_label": ""},
+            0,
+            False,
             [{"uri": "http://x/1", "labels": [{"value": ""}]}],
         ]
         nodes = list(
-            models.Node.objects.filter(graph_id=DO_GRAPH_ID, nodegroup__isnull=False)
-            .order_by("nodeid")[7 : 7 + len(blank) + len(used)]
+            models.Node.objects.filter(
+                graph_id=DO_GRAPH_ID, nodegroup__isnull=False
+            ).order_by("nodeid")[7 : 7 + len(blank) + len(used)]
         )
         resource = models.ResourceInstance.objects.create(graph_id=DO_GRAPH_ID)
         self.tile(resource, {str(n.nodeid): v for n, v in zip(nodes, blank + used)})
         self.assertEqual(
             set(report_usage.resource_usage(resource.pk)["nodes"]),
-            {str(n.nodeid) for n in nodes[len(blank):]},
+            {str(n.nodeid) for n in nodes[len(blank) :]},
         )
 
     def test_unreadable_resource_is_403(self):

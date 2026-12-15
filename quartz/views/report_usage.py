@@ -42,7 +42,10 @@ class ReportUsageView(View):
             nodegroup_ids |= parent_ids
             parents = NodeGroup.objects.in_bulk(parent_ids)
 
-        readable = {str(pk) for pk in get_nodegroups_by_perm(request.user, "models.read_nodegroup")}
+        readable = {
+            str(pk)
+            for pk in get_nodegroups_by_perm(request.user, "models.read_nodegroup")
+        }
         nodegroup_ids &= readable
         nodes = Node.objects.filter(nodeid__in=node_ids, nodegroup_id__in=nodegroup_ids)
         cards = Card.objects.filter(nodegroup_id__in=nodegroup_ids)
@@ -53,6 +56,8 @@ class ReportUsageView(View):
                 "generated_at": generated_at.isoformat() if generated_at else None,
                 "nodegroups": sorted(nodegroup_ids),
                 "cards": sorted({str(card.name) for card in cards}),
-                "nodes": [{"alias": node.alias, "name": str(node.name)} for node in nodes],
+                "nodes": [
+                    {"alias": node.alias, "name": str(node.name)} for node in nodes
+                ],
             }
         )
