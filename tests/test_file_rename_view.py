@@ -220,17 +220,18 @@ class FileRenameTests(ArchesTestCase):
         self.assertEqual(response.json()["message"], message)
         self.assert_unchanged(tile, file, old_path)
 
-    def test_space_in_name_says_so(self):
-        self.assert_name_refused(
-            "my photo.jpg", "Spaces can't be used in a file name, use - or _ instead"
-        )
+    def test_spaces_become_underscores(self):
+        _, file = self.make_tile()
+        stem = self.unique("hall")[:-4]
+        response = self.rename(file, f"my {stem}.jpg")
+        self.assertEqual(response.json()["name"], f"my_{stem}.jpg")
 
     def test_leading_dot_says_so(self):
         self.assert_name_refused(".x.jpg", "A file name can't start with a dot")
 
-    def test_other_character_lists_the_allowed_ones(self):
+    def test_refused_characters_are_named(self):
         self.assert_name_refused(
-            "a*b.jpg", "A file name may only use letters, digits, - _ and ."
+            "hall (1).jpg", "These characters can't be used in a file name: ( )"
         )
 
     def test_empty_name_says_so(self):
