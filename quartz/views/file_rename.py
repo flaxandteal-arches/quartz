@@ -1,4 +1,5 @@
 import os
+import re
 import time
 
 from azure.core.exceptions import ResourceNotFoundError
@@ -50,16 +51,15 @@ def is_shared(tile, node_id, fileid):
     return pending.filter(p__contains=str(fileid)).exists()
 
 
-def name_error(storage, name):
+def name_error(name):
     """Why a name is refused, or None if it is fine."""
     if not name:
         return _("Enter a file name")
-    if " " in name:
-        return _("Spaces can't be used in a file name, use - or _ instead")
     if name.startswith("."):
         return _("A file name can't start with a dot")
-    if "/" in name or storage.get_valid_name(name) != name:
-        return _("A file name may only use letters, digits, - _ and .")
+    bad = sorted({c for c in name if not re.fullmatch(r"[-\w.]", c)})
+    if bad:
+        return _("These characters can't be used in a file name: %s") % " ".join(bad)
     return None
 
 
@@ -119,15 +119,16 @@ class FileRenameView(View):
         storage = file.path.storage
         old_path = file.path.name
         requested = JSONDeserializer().deserialize(request.body).get("name", "").strip()
+        requested = requested.replace(" ", "_")
         old_ext = os.path.splitext(old_path)[1]
         if not requested:
-            return error(name_error(storage, requested), 400)
+            return error(name_error(requested), 400)
         if not os.path.splitext(requested)[1]:
             requested += old_ext
         if os.path.splitext(requested)[1].lower() != old_ext.lower():
             return error(_("The file extension must stay %s") % old_ext, 400)
         new_name = requested
-        message = name_error(storage, new_name)
+        message = name_error(new_name)
         if message:
             return error(message, 400)
 
