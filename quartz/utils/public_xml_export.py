@@ -267,15 +267,17 @@ def collect_place(tiles, nodes, language="en"):
             name = text("monument_name", data)
             if name:
                 use = labels("monument_name_use_type", data)
+                use = use[0] if use else None
                 currency = labels("monument_name_currency", data)
-                for part in name.split(NAME_SEPARATOR):
-                    names.append(
-                        (
-                            part.strip(),
-                            use[0] if use else None,
-                            currency[0] if currency else None,
-                        )
-                    )
+                currency = currency[0] if currency else None
+                # The register keeps a piped main name whole; only other
+                # names hold several names in one value.
+                parts = [name]
+                if use and use not in NAME_USE_PREFERENCE:
+                    parts = [p.strip() for p in name.split(NAME_SEPARATOR)]
+                for part in parts:
+                    if part:
+                        names.append((part, use, currency))
 
         if ng.get("description") == ngid:
             body = text("description", data)
@@ -341,6 +343,8 @@ def collect_place(tiles, nodes, language="en"):
             criteria.append(
                 (label, " ".join(statements.get(designation["tileid"], [])))
             )
+    # Some places have each criterion tile loaded twice.
+    criteria = _dedupe(criteria)
 
     return {
         "register_id": register_id,

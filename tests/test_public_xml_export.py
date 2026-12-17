@@ -275,6 +275,29 @@ class CollectAndBuildTests(SimpleTestCase):
         ]
         self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "<p>A</p>")])
 
+    def test_a_piped_main_name_is_kept_whole(self):
+        tiles = [
+            tile(
+                "g-name",
+                {
+                    "n-name": text("Morayfield Plantation | 700014"),
+                    "n-name-use": ref("Primary"),
+                },
+            )
+        ]
+        place = collect_place(tiles, NODES)
+        self.assertEqual(place["name"], "Morayfield Plantation | 700014")
+        self.assertEqual(place["alternate_names"], [])
+
+    def test_a_criterion_loaded_twice_is_exported_once(self):
+        tiles = [
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t1"),
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t2"),
+            tile("g-sos", {"n-sos": text("Same.")}, parent="t1"),
+            tile("g-sos", {"n-sos": text("Same.")}, parent="t2"),
+        ]
+        self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "Same.")])
+
     def test_multiple_descriptions_are_joined_with_a_space(self):
         tiles = [
             tile(
@@ -329,7 +352,7 @@ class CollectAndBuildTests(SimpleTestCase):
                 "g-name",
                 {
                     "n-name": text(
-                        "Edge Hill Nursery | Cairns Botanic Gardens |Kuranda"
+                        "Edge Hill Nursery | Cairns Botanic Gardens ||Kuranda |"
                     ),
                     "n-name-use": ref("Alternative"),
                 },
