@@ -65,6 +65,8 @@ FIELD_ALIASES = (
     "functional_type",
     "designation_or_protection_type",
     "designation_start_date",
+    # Where the migrated register data holds the register entry date.
+    "land_use_assessment_start_date",
     "local_heritage_list_criteria_type",
     # The statement of significance for a criterion: the "Description" under
     # Designation Name, a child nodegroup of Designation and Protection
@@ -111,6 +113,11 @@ CRITERION_DETAILS = {
 # Characters that are illegal in XML 1.0 and are not escaped by ElementTree.
 _INVALID_XML_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _ISO_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+_BARE_LF = re.compile(r"(?<!\r)\n")
+# The published file's header: BOM, double quotes and standalone.
+XML_HEADER = '\ufeff<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n'
+# Several names held in one Name value are separated like this.
+NAME_SEPARATOR = "|"
 
 
 def clean_text(value):
@@ -241,7 +248,8 @@ def collect_place(tiles, nodes, language="en"):
         return pick_text(get(alias, data), language)
 
     register_id = None
-    names, street_addresses, suburbs, lgas = [], [], [], []
+    names, street_addresses, suburbs, localities, lgas = [], [], [], [], []
+    land_use_dates = []
     place_types, themes = [], []
     description_parts = {DESCRIPTION_TYPE: [], HISTORY_TYPE: []}
     designations, statements = [], {}
@@ -260,9 +268,14 @@ def collect_place(tiles, nodes, language="en"):
             if name:
                 use = labels("monument_name_use_type", data)
                 currency = labels("monument_name_currency", data)
-                names.append(
-                    (name, use[0] if use else None, currency[0] if currency else None)
-                )
+                for part in name.split(NAME_SEPARATOR):
+                    names.append(
+                        (
+                            part.strip(),
+                            use[0] if use else None,
+                            currency[0] if currency else None,
+                        )
+                    )
 
         if ng.get("description") == ngid:
             body = text("description", data)
@@ -282,11 +295,16 @@ def collect_place(tiles, nodes, language="en"):
             address = " ".join(parts) if parts else text("full_address", data)
             if address:
                 street_addresses.append(address)
-            suburb = labels("suburbs", data) or [
-                s for s in (text("locality_value", data),) if s
-            ]
-            suburbs += suburb
+            suburbs += labels("suburbs", data)
+            locality = text("locality_value", data)
+            if locality:
+                localities.append(locality)
             lgas += labels("lga", data)
+
+        if ng.get("land_use_assessment_start_date") == ngid:
+            date = register_date(get("land_use_assessment_start_date", data))
+            if date:
+                land_use_dates.append(date)
 
         if ng.get("monument_type") == ngid:
             place_types += labels("monument_type", data)
@@ -312,7 +330,7 @@ def collect_place(tiles, nodes, language="en"):
     name, alternates = choose_names(names)
 
     entered = [d for d in designations if ENTERED_LABEL in d["status"]]
-    entry_dates = [d["start"] for d in entered if d["start"]]
+    entry_dates = land_use_dates or [d["start"] for d in entered if d["start"]]
     criteria = []
     for designation in designations:
         # Criteria sit on their own designation tiles with no status, so only
@@ -331,8 +349,10 @@ def collect_place(tiles, nodes, language="en"):
         "description": " ".join(description_parts[DESCRIPTION_TYPE]) or None,
         "history": " ".join(description_parts[HISTORY_TYPE]) or None,
         "street_address": street_addresses[0] if street_addresses else None,
-        "suburbs": _dedupe(suburbs),
-        "lgas": _dedupe(lgas),
+        # The register file has one suburb and one LGA per place. Locality
+        # text is free text ("Between the hotel and ..."), so only a fallback.
+        "suburb": (suburbs or localities or [None])[0],
+        "lga": lgas[0] if lgas else None,
         "register_entry_date": min(entry_dates) if entry_dates else None,
         "place_types": _dedupe(place_types),
         "themes": _dedupe(themes),
@@ -365,28 +385,26 @@ def place_to_element(place):
         ("description", "description"),
         ("history", "history"),
         ("street_address", "street_address"),
+        ("suburb", "suburb"),
+        ("lga", "lga"),
+        ("register_entry_date", "register_entry_date"),
     ):
         if place[key]:
             _add(el, tag, place[key])
-    for suburb in place["suburbs"]:
-        _add(el, "suburb", suburb)
-    for lga in place["lgas"]:
-        _add(el, "lga", lga)
-    if place["register_entry_date"]:
-        _add(el, "register_entry_date", place["register_entry_date"])
     for alternate in place["alternate_names"]:
         _add(el, "alternate_name", alternate)
-    # Not in the published register file, but requested by researchers.
-    for place_type in place["place_types"]:
-        _add(el, "place_type", place_type)
-    for theme in place["themes"]:
-        _add(el, "thematic_framework", theme)
     for label, statement in place["criteria"]:
         kind = criterion_type(label)
         attrs = {"type": kind}
         if kind in CRITERION_DETAILS:
             attrs["detail"] = CRITERION_DETAILS[kind]
         _add(el, "criterion", statement, **attrs)
+    # Not in the published register file, but requested by researchers. Kept
+    # last so everything before them matches the published structure.
+    for place_type in place["place_types"]:
+        _add(el, "place_type", place_type)
+    for theme in place["themes"]:
+        _add(el, "thematic_framework", theme)
     return el
 
 
@@ -408,11 +426,17 @@ def build_xml_tree(places):
 
 
 def write_xml_tree(tree, output):
-    """Write ``tree`` to a path or binary file object, indented."""
+    """Write ``tree`` to a path or binary file object, indented, with the
+    published file's header and CRLF line endings."""
     ET.indent(tree, space="  ")
-    if not hasattr(output, "write"):
-        os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
-    tree.write(output, encoding="utf-8", xml_declaration=True)
+    document = XML_HEADER + ET.tostring(tree.getroot(), encoding="unicode")
+    data = _BARE_LF.sub("\r\n", document).encode("utf-8")
+    if hasattr(output, "write"):
+        output.write(data)
+        return
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    with open(output, "wb") as file:
+        file.write(data)
 
 
 def _list_item_uri(node, label):
