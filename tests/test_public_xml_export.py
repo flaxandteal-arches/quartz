@@ -200,20 +200,15 @@ class CollectAndBuildTests(SimpleTestCase):
             tile("g-type", {"n-type": ref("Silo")}),
             tile("g-type", {"n-type": ref("Silo")}),
             tile("g-theme", {"n-theme": ref("05 Developing economies")}),
+            # As in the register data: the status on one tile, each criterion
+            # on its own tile with no status.
             tile(
                 "g-desig",
-                {
-                    "n-status": ref("Entered"),
-                    "n-start": "2010-10-08",
-                    "n-crit": ref("D"),
-                },
-                tileid="t-d",
+                {"n-status": ref("Entered"), "n-start": "2010-10-08"},
+                tileid="t-entered",
             ),
-            tile(
-                "g-desig",
-                {"n-status": ref("Entered"), "n-crit": ref("A")},
-                tileid="t-a",
-            ),
+            tile("g-desig", {"n-crit": ref("D")}, tileid="t-d"),
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t-a"),
             tile("g-sos", {"n-sos": text("<p>A statement</p>")}, parent="t-a"),
             tile("g-sos", {"n-sos": text("<p>D statement</p>")}, parent="t-d"),
             tile("g-other", {"n-x": "ignored"}),

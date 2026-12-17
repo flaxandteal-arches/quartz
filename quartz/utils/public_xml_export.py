@@ -311,12 +311,14 @@ def collect_place(tiles, nodes, language="en"):
 
     name, alternates = choose_names(names)
 
-    # Only the Entered designation counts: criteria and dates on a Removed (or
-    # any other status) designation are not part of the register entry.
     entered = [d for d in designations if ENTERED_LABEL in d["status"]]
     entry_dates = [d["start"] for d in entered if d["start"]]
     criteria = []
-    for designation in entered:
+    for designation in designations:
+        # Criteria sit on their own designation tiles with no status, so only
+        # a tile with another status (Removed, ...) is left out.
+        if designation["status"] and ENTERED_LABEL not in designation["status"]:
+            continue
         for label in designation["criteria"]:
             criteria.append(
                 (label, " ".join(statements.get(designation["tileid"], [])))
