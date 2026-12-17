@@ -91,6 +91,7 @@ NODES = {
     "functional_type": node("n-theme", "g-theme"),
     "designation_or_protection_type": node("n-status", "g-desig"),
     "designation_start_date": node("n-start", "g-desig"),
+    "land_use_assessment_start_date": node("n-landuse", "g-landuse"),
     "local_heritage_list_criteria_type": node("n-crit", "g-desig"),
     "designation_description": node("n-sos", "g-sos"),
 }
@@ -200,20 +201,15 @@ class CollectAndBuildTests(SimpleTestCase):
             tile("g-type", {"n-type": ref("Silo")}),
             tile("g-type", {"n-type": ref("Silo")}),
             tile("g-theme", {"n-theme": ref("05 Developing economies")}),
+            # As in the register data: the status on one tile, each criterion
+            # on its own tile with no status.
             tile(
                 "g-desig",
-                {
-                    "n-status": ref("Entered"),
-                    "n-start": "2010-10-08",
-                    "n-crit": ref("D"),
-                },
-                tileid="t-d",
+                {"n-status": ref("Entered"), "n-start": "2010-10-08"},
+                tileid="t-entered",
             ),
-            tile(
-                "g-desig",
-                {"n-status": ref("Entered"), "n-crit": ref("A")},
-                tileid="t-a",
-            ),
+            tile("g-desig", {"n-crit": ref("D")}, tileid="t-d"),
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t-a"),
             tile("g-sos", {"n-sos": text("<p>A statement</p>")}, parent="t-a"),
             tile("g-sos", {"n-sos": text("<p>D statement</p>")}, parent="t-d"),
             tile("g-other", {"n-x": "ignored"}),
@@ -227,8 +223,8 @@ class CollectAndBuildTests(SimpleTestCase):
         self.assertEqual(place["description"], "<p>Desc</p>")
         self.assertEqual(place["history"], "<p>Hist</p>")
         self.assertEqual(place["street_address"], "117-131 Haly Street")
-        self.assertEqual(place["suburbs"], ["KINGAROY"])
-        self.assertEqual(place["lgas"], ["SOUTH BURNETT REGIONAL COUNCIL"])
+        self.assertEqual(place["suburb"], "KINGAROY")
+        self.assertEqual(place["lga"], "SOUTH BURNETT REGIONAL COUNCIL")
         self.assertEqual(place["register_entry_date"], "2010-10-08 00:00:00")
         self.assertEqual(place["place_types"], ["Silo"])  # de-duplicated
         self.assertEqual(place["themes"], ["05 Developing economies"])
@@ -279,6 +275,29 @@ class CollectAndBuildTests(SimpleTestCase):
         ]
         self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "<p>A</p>")])
 
+    def test_a_piped_main_name_is_kept_whole(self):
+        tiles = [
+            tile(
+                "g-name",
+                {
+                    "n-name": text("Morayfield Plantation | 700014"),
+                    "n-name-use": ref("Primary"),
+                },
+            )
+        ]
+        place = collect_place(tiles, NODES)
+        self.assertEqual(place["name"], "Morayfield Plantation | 700014")
+        self.assertEqual(place["alternate_names"], [])
+
+    def test_a_criterion_loaded_twice_is_exported_once(self):
+        tiles = [
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t1"),
+            tile("g-desig", {"n-crit": ref("A")}, tileid="t2"),
+            tile("g-sos", {"n-sos": text("Same.")}, parent="t1"),
+            tile("g-sos", {"n-sos": text("Same.")}, parent="t2"),
+        ]
+        self.assertEqual(collect_place(tiles, NODES)["criteria"], [("A", "Same.")])
+
     def test_multiple_descriptions_are_joined_with_a_space(self):
         tiles = [
             tile(
@@ -310,11 +329,43 @@ class CollectAndBuildTests(SimpleTestCase):
         ]
         place = collect_place(tiles, NODES)
         self.assertEqual(place["street_address"], "1 Main St")
-        self.assertEqual(place["suburbs"], ["TOWN"])
+        self.assertEqual(place["suburb"], "TOWN")
+
+    def test_one_suburb_and_lga_with_the_label_before_locality_text(self):
+        tiles = [
+            tile("g-addr", {"n-locality": text("Between the hotel and the river")}),
+            tile("g-addr", {"n-suburb": ref("TOWN"), "n-lga": ref("ONE COUNCIL")}),
+            tile("g-addr", {"n-suburb": ref("OTHER"), "n-lga": ref("TWO COUNCIL")}),
+        ]
+        place = collect_place(tiles, NODES)
+        self.assertEqual((place["suburb"], place["lga"]), ("TOWN", "ONE COUNCIL"))
+
+    def test_land_use_date_is_the_register_entry_date(self):
+        tiles = self.tiles() + [tile("g-landuse", {"n-landuse": "1992-08-21"})]
+        self.assertEqual(
+            collect_place(tiles, NODES)["register_entry_date"], "1992-08-21 00:00:00"
+        )
+
+    def test_names_held_in_one_value_become_separate_alternates(self):
+        tiles = self.tiles() + [
+            tile(
+                "g-name",
+                {
+                    "n-name": text(
+                        "Edge Hill Nursery | Cairns Botanic Gardens ||Kuranda |"
+                    ),
+                    "n-name-use": ref("Alternative"),
+                },
+            )
+        ]
+        self.assertEqual(
+            collect_place(tiles, NODES)["alternate_names"],
+            ["Cairns Botanic Gardens", "Edge Hill Nursery", "Kuranda", "Peanut Silos"],
+        )
 
     def test_missing_node_leaves_field_empty(self):
         nodes = {k: v for k, v in NODES.items() if k != "lga"}
-        self.assertEqual(collect_place(self.tiles(), nodes)["lgas"], [])
+        self.assertIsNone(collect_place(self.tiles(), nodes)["lga"])
 
     def test_element_order_matches_the_register_file(self):
         el = place_to_element(collect_place(self.tiles(), NODES))
@@ -331,10 +382,10 @@ class CollectAndBuildTests(SimpleTestCase):
                 "lga",
                 "register_entry_date",
                 "alternate_name",
+                "criterion",
+                "criterion",
                 "place_type",
                 "thematic_framework",
-                "criterion",
-                "criterion",
             ],
         )
         self.assertEqual(el.get("type"), "State Heritage")
@@ -361,9 +412,16 @@ class CollectAndBuildTests(SimpleTestCase):
         )
         buffer = BytesIO()
         write_xml_tree(tree, buffer)
-        raw = buffer.getvalue().decode("utf-8")
+        data = buffer.getvalue()
+        self.assertTrue(
+            data.startswith(
+                b'\xef\xbb\xbf<?xml version="1.0" encoding="utf-8" standalone="yes"?>\r\n'
+            )
+        )
+        self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+        raw = data.decode("utf-8-sig")
         self.assertIn(f'<heritage_places xmlns="{NAMESPACE}">', raw)
-        root = ET.fromstring(raw)
+        root = ET.fromstring(data)
         self.assertEqual(root.tag, "{%s}heritage_places" % NAMESPACE)
         refs = [p.findtext("q:place_ref", namespaces=NS) for p in root]
         self.assertEqual(refs, ["9", "10", None])
