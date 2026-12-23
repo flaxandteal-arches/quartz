@@ -1,0 +1,95 @@
+# Build the starches static site from a prod Arches export and deploy to UAT.
+#
+# Triggered by the prod Celery task run_public_export(push=True, trigger=True),
+# which uploads prebuild.tgz to the starches-validation container and then fires
+# a repository_dispatch here. Prod needs no inbound access (its API server is
+# private); it pushes an event out to GitHub instead.
+#
+# Destination: flaxandteal-arches/quartz  .github/workflows/starches-uat.yml
+name: starches → UAT
+
+on:
+  repository_dispatch:
+    types: [prebuild]          # matches trigger_validation_build(event_type="prebuild")
+  workflow_dispatch:
+    inputs:
+      blob_name:
+        description: "Blob to build from"
+        type: string
+        default: prebuild.tgz
+      skip_deploy:
+        description: "Build only; do not upload to UAT"
+        type: boolean
+        default: false
+
+concurrency:
+  group: starches-uat
+  cancel-in-progress: false    # never interrupt a half-finished UAT upload
+
+jobs:
+  build-and-deploy:
+    runs-on: [self-hosted, ci-fat-qtz-prod-arches]
+    timeout-minutes: 60
+
+    env:
+      VALIDATION_ACCOUNT: ${{ vars.STARCHES_VALIDATION_ACCOUNT }}
+      VALIDATION_CONTAINER: ${{ vars.STARCHES_VALIDATION_CONTAINER }}
+      UAT_ACCOUNT: stnonprodweb2ts3
+      UAT_SUBSCRIPTION: quartz-uat
+      HUGO_VERSION: "0.140.2"
+      # repository_dispatch may carry a blob name in client_payload.
+      BLOB_NAME: ${{ github.event.client_payload.blob_name || inputs.blob_name || 'prebuild.tgz' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Hugo
+        run: |
+          curl -sSL -o /tmp/hugo.tgz \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz"
+          sudo tar xzf /tmp/hugo.tgz -C /usr/local/bin hugo
+          hugo version
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_UAT_CREDENTIALS }}
+
+      - name: Fetch prod export
+        run: |
+          echo "Building from $BLOB_NAME (dispatch: ${{ github.event.action || 'manual' }})"
+          az storage blob download --auth-mode login \
+            --account-name "$VALIDATION_ACCOUNT" \
+            --container-name "$VALIDATION_CONTAINER" \
+            --name "$BLOB_NAME" --file prebuild.tgz 1>/dev/null
+          mkdir -p prebuild && tar xzf prebuild.tgz -C prebuild/
+          test -f prebuild/business_data/Heritage_Item.json
+
+      - name: ETL + index
+        run: |
+          npm ci
+          rm -f prebuild/preindex/*.pi      # stale .pi files silently skip processing
+          ALIZARIN_BACKEND=napi npx starches-builder etl \
+            --file prebuild/business_data/Heritage_Item.json --prefix qld- --site docs
+          npx starches-builder index --site docs
+
+      - name: Hugo build
+        run: |
+          hugo --minify -d docs
+          test -f docs/index.html
+
+      - name: Deploy to UAT
+        if: ${{ !inputs.skip_deploy }}
+        run: |
+          az account set --subscription "$UAT_SUBSCRIPTION"
+          az storage blob upload-batch --auth-mode login --overwrite true \
+            --account-name "$UAT_ACCOUNT" --destination '$web' --source docs
+
+      - name: Smoke check
+        if: ${{ !inputs.skip_deploy }}
+        run: |
+          URL=$(az storage account show --name "$UAT_ACCOUNT" \
+            --query "primaryEndpoints.web" -o tsv)
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL")
+          echo "UAT $URL -> $code"
+          [ "$code" = "200" ] || exit 1
