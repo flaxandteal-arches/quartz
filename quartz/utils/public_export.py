@@ -1181,13 +1181,20 @@ def package_export(output_dir, archive_name="prebuild.tgz"):
 def upload_artifact(archive_path, container=None, blob_name="prebuild.tgz"):
     """Upload an artefact to an Azure blob container.
 
-    Uses the same storage account as the configured AZURE_ACCOUNT_NAME /
-    AZURE_ACCOUNT_KEY but targets a separate container (default:
-    STARCHES_VALIDATION_CONTAINER). Returns the blob URL on success.
+    Uses the storage account named by AZURE_ACCOUNT_NAME but targets a
+    separate container (default: STARCHES_VALIDATION_CONTAINER). Returns the
+    blob URL on success.
 
-    Raises RuntimeError if Azure credentials are not configured.
+    Authentication prefers an explicit AZURE_ACCOUNT_KEY when one is set (local
+    and dev runs), and otherwise falls back to DefaultAzureCredential, which in
+    cluster resolves the workload-identity federated token. That lets prod grant
+    Storage Blob Data Contributor on just this container instead of relying on a
+    non-expiring account key scoped to the whole account.
+
+    Raises RuntimeError if no storage account is configured.
     """
     from django.conf import settings
+    from azure.identity import DefaultAzureCredential
     from azure.storage.blob import BlobServiceClient
 
     account_name = getattr(settings, "AZURE_ACCOUNT_NAME", None) or os.environ.get(
@@ -1196,10 +1203,9 @@ def upload_artifact(archive_path, container=None, blob_name="prebuild.tgz"):
     account_key = getattr(settings, "AZURE_ACCOUNT_KEY", None) or os.environ.get(
         "AZURE_ACCOUNT_KEY"
     )
-    if not (account_name and account_key):
+    if not account_name:
         raise RuntimeError(
-            "Azure credentials not configured "
-            "(AZURE_ACCOUNT_NAME / AZURE_ACCOUNT_KEY)."
+            "Azure storage account not configured (AZURE_ACCOUNT_NAME)."
         )
 
     container = (
@@ -1209,9 +1215,11 @@ def upload_artifact(archive_path, container=None, blob_name="prebuild.tgz"):
         or "starches-validation"
     )
 
+    credential = account_key or DefaultAzureCredential()
+
     service = BlobServiceClient(
         f"https://{account_name}.blob.core.windows.net",
-        credential=account_key,
+        credential=credential,
     )
     blob = service.get_blob_client(container=container, blob=blob_name)
     with open(archive_path, "rb") as fh:
